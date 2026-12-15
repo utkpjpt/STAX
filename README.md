@@ -14,16 +14,10 @@
 [![Latest release](https://img.shields.io/github/v/release/utkpjpt/STAX?style=for-the-badge&labelColor=0d1117)](https://github.com/utkpjpt/STAX/releases)
 [![License](https://img.shields.io/github/license/utkpjpt/STAX?style=for-the-badge&labelColor=0d1117)](https://github.com/utkpjpt/STAX/blob/main/LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/utkpjpt/STAX/total?style=for-the-badge&labelColor=0d1117)](https://github.com/utkpjpt/STAX/releases)
-[![Listening now](https://api.stax.kushagrasingh.in/api/stats/live/badge.svg)](https://api.stax.kushagrasingh.in/api/stats/live)
 
 <br/>
 
-[**Download**](#download) · [**Features**](#features) · [**Contributing**](#contributing) · [**Support**](#support) · [**Disclaimer**](#disclaimer)
-
-<br/>
-
-<a href="https://fmhy.net/mobile#youtube-music" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/available/fmhy/cozy.svg" alt="Featured on FMHY" height="55"/></a>
-<a href="https://trendshift.io/repositories/177639?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-177639" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/177639" alt="kushagrasinghx%2FStax | Trendshift" width="250" height="55"/></a>
+[**Download**](#download) · [**Features**](#features) · [**Contributing**](#contributing) · [**Disclaimer**](#disclaimer)
 
 </div>
 
@@ -33,8 +27,6 @@
 ---
 
 <div align="center">
-
-<img src="Banner.png" alt="Stax banner" width="100%" />
 
 <h1><a id="features"></a>Features</h1>
 
@@ -53,7 +45,7 @@
 - **Apple-like lyrics animation** — credit to [binimum](https://github.com/binimum/am-lyrics).
 
 #### Connectivity & Accounts
-- **Sign in with your Google account** for personalized content.
+- **Sign in with your Google account** for personalized content, or **Sign in with Google Token** via Settings.
 - **Spotify integration** — connect your account to play your playlists and Liked Songs.
 - **Discord Rich Presence** — in-app login, live track/artist/album and progress.
 - **Scrobbling** to Last.fm and ListenBrainz.
@@ -107,34 +99,12 @@ We welcome contributions to Stax! Please review our [Contributing Guide](CONTRIB
 
 [**Contributing Guide**](CONTRIBUTING.md) · [**Code of Conduct**](CODE_OF_CONDUCT.md) · [**Maintainers**](MAINTAINERS.md) · [**Additional Docs**](ADDITIONAL.md)
 
-### Thanks to all contributors ❤
-
 ### Maintainer
 <a href="https://github.com/utkpjpt">
   <img src="https://avatars.githubusercontent.com/u/168955493?v=4" width="64" style="border-radius:50%" alt="utkpjpt" />
 </a>
 
 - **[@utkpjpt](https://github.com/utkpjpt)**
-
-<a href="https://github.com/utkpjpt/STAX/graphs/contributors">
-  <img src="https://raw.githubusercontent.com/utkpjpt/STAX/contributors/contributors.svg" />
-</a>
-
-</div>
-
----
-
-<div align="center">
-
-<h1><a id="support"></a>Support</h1>
-
-Stax is free and always will be — if it's earned a spot in your rotation, you can chip in here:
-
-<a href="https://ko-fi.com/kushagrasinghx" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/kofi-singular-alt/cozy.svg" alt="Support me on Ko-fi" height="55"/></a>
-<a href="https://paypal.me/kuxhagrasingh" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/paypal-plural/cozy.svg" alt="Support us on PayPal" height="55"/></a>
-
-<br/>
-<img src="upi_support.jpg" alt="UPI Support" width="250" />
 
 </div>
 
