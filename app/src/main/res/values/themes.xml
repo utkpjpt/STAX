@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose owns all theming; this just gives an edge-to-edge, action-bar-free window. -->
+    <style name="Theme.Stax" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+
+    <!--
+      Android Auto's colours for Stax (manifest: com.google.android.gms.car.application.theme):
+      the car's highlights take Stax's red. Only accents: Now Playing keeps the colours
+      Android Auto takes from each song's album artwork.
+    -->
+    <style name="Theme.Stax.Car" parent="">
+        <item name="colorPrimary">@color/stax_red</item>
+        <item name="colorPrimaryDark">@color/stax_red</item>
+        <item name="colorAccent">@color/stax_red_light</item>
+        <item name="android:colorPrimary">@color/stax_red</item>
+        <item name="android:colorPrimaryDark">@color/stax_red</item>
+        <item name="android:colorAccent">@color/stax_red_light</item>
+    </style>
+</resources>

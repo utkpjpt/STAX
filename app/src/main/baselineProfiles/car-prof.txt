@@ -1,0 +1,22 @@
+# Android Auto's start-up path. Profiles recorded from the phone UI (#2053) can't reach it:
+# only a trusted controller such as Android Auto may bind the library session, so the generator
+# can't record it. Without these rules the car path is only precompiled while a blanket
+# wildcard profile is in place.
+HSPLcom/music/stax/playback/PlaybackService$MediaLibraryCallback;->**(**)**
+HSPLcom/music/stax/playback/PlaybackService$MediaLibraryCallback$*;->**(**)**
+HSPLcom/music/stax/playback/CarArtwork;->**(**)**
+HSPLcom/music/stax/playback/CarArtworkProvider;->**(**)**
+HSPLcom/music/stax/playback/ShortLivedCache;->**(**)**
+HSPLcom/music/stax/playback/PlaybackService;->*forCar*(**)**
+HSPLcom/music/stax/playback/PlaybackService;->*withInlineCovers*(**)**
+HSPLcom/music/stax/playback/PlaybackService;->*createFolderItem*(**)**
+HSPLcom/music/stax/playback/PlaybackService;->*createGridPlaylistItem*(**)**
+HSPLcom/music/stax/playback/PlaybackService;->*createInfoItem*(**)**
+HSPLcom/music/stax/playback/PlaybackService;->*loadFailedItem*(**)**
+HSPLcom/music/stax/playback/PlaybackService;->*autoBrowseItems*(**)**
+HSPLcom/music/stax/playback/PlaybackService;->*browsePage*(**)**
+HSPLcom/music/stax/playback/PlaybackService;->*fetchBrowsePage*(**)**
+HSPLcom/music/stax/playback/PlaybackService;->*browseItemToGridItem*(**)**
+HSPLcom/music/stax/playback/PlaybackService;->*buildContentStyleBundle*(**)**
+HSPLcom/music/stax/playback/PlaybackService;->*playableStyleFor*(**)**
+HSPLcom/music/stax/playback/PlaybackService;->*paginate*(**)**
