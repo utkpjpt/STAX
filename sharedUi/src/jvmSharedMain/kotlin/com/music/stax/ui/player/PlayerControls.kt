@@ -308,6 +308,27 @@ internal fun PlayerScrubber(
                 MixingLabel(mixPulse, Modifier.align(Alignment.Center))
             }
         }
+        val smartFadeOn by PlayerSettings.smartFadeEnabled.collectAsStateWithLifecycle()
+        if (smartFadeOn && durationMs > 0L) {
+            val automixRemainingMs = transitionWindow
+                ?.let { ((it.start - shown) * durationMs).toLong().coerceAtLeast(0L) }
+            val automixLabel = when {
+                mixing -> "Automixing…"
+                automixRemainingMs != null && automixRemainingMs > 0L ->
+                    "Automix in ${formatTime(automixRemainingMs)}"
+                transitionWindow != null -> "Automix ready"
+                else -> "Automix · ${formatTime((durationMs - (shown * durationMs).toLong()).coerceAtLeast(0L))}"
+            }
+            Text(
+                text = automixLabel,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                color = chromeWhite(0.65f),
+                maxLines = 1,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .offset(y = -SCRUBBER_LABEL_LIFT + 2.dp),
+            )
+        }
     }
 }
 

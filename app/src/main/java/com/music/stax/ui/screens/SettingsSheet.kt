@@ -13,7 +13,18 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.LinearProgressIndicator
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -110,6 +121,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -161,7 +173,9 @@ import com.music.stax.data.model.Account
 import com.music.stax.data.LocalMediaRepository
 import com.music.stax.data.NerdStats
 import com.music.stax.data.listentogether.ListenTogether
+import com.music.stax.data.AppUpdateChecker
 import com.music.stax.data.settings.AppSettings
+import com.music.stax.data.settings.DynamicThemeMode
 import com.music.stax.data.settings.OutputPcmMode
 import com.music.stax.data.settings.BitPerfectMode
 import com.music.stax.playback.AudioOutputStatus
@@ -284,6 +298,7 @@ fun SettingsScreen(
     val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
     val translationLanguage by AppSettings.translationLanguage.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
+    val dynamicThemeMode by AppSettings.dynamicThemeMode.collectAsStateWithLifecycle()
     val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
     val sessionId by AppSettings.audioSessionId.collectAsStateWithLifecycle()
     val outputPcmMode by AppSettings.outputPcmMode.collectAsStateWithLifecycle()
@@ -1234,6 +1249,62 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
+            val dynamicThemeTitle = stringResource(R.string.dynamic_theme)
+            row(dynamicThemeTitle, "album", "artwork", "color", "expressive") {
+                SettingsRow(
+                    icon = Icons.Rounded.Palette,
+                    title = dynamicThemeTitle,
+                    subtitle = stringResource(R.string.dynamic_theme_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = dynamicThemeMode != DynamicThemeMode.OFF,
+                            onCheckedChange = { on ->
+                                AppSettings.setDynamicThemeMode(
+                                    if (on) DynamicThemeMode.STANDARD else DynamicThemeMode.OFF,
+                                )
+                            },
+                        )
+                    },
+                    onClick = {
+                        AppSettings.setDynamicThemeMode(
+                            if (dynamicThemeMode == DynamicThemeMode.OFF) {
+                                DynamicThemeMode.STANDARD
+                            } else {
+                                DynamicThemeMode.OFF
+                            },
+                        )
+                    },
+                )
+            }
+            if (dynamicThemeMode != DynamicThemeMode.OFF) {
+                val expressiveTitle = stringResource(R.string.dynamic_theme_expressive)
+                row(expressiveTitle, "vibrant", "material", "expressive") {
+                    SettingsRow(
+                        icon = SfIcons.AutoAwesome,
+                        title = expressiveTitle,
+                        subtitle = stringResource(R.string.dynamic_theme_expressive_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = dynamicThemeMode == DynamicThemeMode.EXPRESSIVE,
+                                onCheckedChange = { on ->
+                                    AppSettings.setDynamicThemeMode(
+                                        if (on) DynamicThemeMode.EXPRESSIVE else DynamicThemeMode.STANDARD,
+                                    )
+                                },
+                            )
+                        },
+                        onClick = {
+                            AppSettings.setDynamicThemeMode(
+                                if (dynamicThemeMode == DynamicThemeMode.EXPRESSIVE) {
+                                    DynamicThemeMode.STANDARD
+                                } else {
+                                    DynamicThemeMode.EXPRESSIVE
+                                },
+                            )
+                        },
+                    )
+                }
+            }
             val fontTitle = stringResource(R.string.font)
             row(fontTitle, "typeface", "sf pro", "legacy") {
                 SettingsRow(
@@ -2113,6 +2184,131 @@ fun SettingsScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        if (shows(SettingsCategory.UPDATES)) SearchableSettingsGroup(search, header = stringResource(R.string.updates)) {
+            val scope = rememberCoroutineScope()
+            var isCheckingUpdate by remember { mutableStateOf(false) }
+            var checkedOnce by remember { mutableStateOf(false) }
+            val availableUpdate by AppUpdateChecker.available.collectAsStateWithLifecycle()
+            val downloadState by AppUpdateChecker.download.collectAsStateWithLifecycle()
+            val spinTransition = rememberInfiniteTransition(label = "update_spin")
+            val spinAngle by spinTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 360f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(900, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart,
+                ),
+                label = "update_spin_angle",
+            )
+
+            val checkUpdatesTitle = stringResource(R.string.check_for_updates)
+            row(checkUpdatesTitle, "github", "release", "version", "mahi") {
+                SettingsRow(
+                    icon = Icons.Rounded.Refresh,
+                    iconContent = {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .size(22.dp)
+                                .graphicsLayer {
+                                    rotationZ = if (isCheckingUpdate) spinAngle else 0f
+                                },
+                        )
+                    },
+                    title = checkUpdatesTitle,
+                    subtitle = when {
+                        isCheckingUpdate -> stringResource(R.string.checking_for_updates)
+                        availableUpdate != null -> "Update available: v${availableUpdate!!.version}"
+                        checkedOnce -> "${stringResource(R.string.up_to_date)} · v$version"
+                        else -> "Current version: v$version"
+                    },
+                    onClick = {
+                        if (!isCheckingUpdate) {
+                            isCheckingUpdate = true
+                            scope.launch {
+                                AppUpdateChecker.check()
+                                isCheckingUpdate = false
+                                checkedOnce = true
+                            }
+                        }
+                    },
+                )
+                if (isCheckingUpdate) {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = TEXT_INSET, end = ROW_INSET, bottom = 10.dp),
+                    )
+                }
+                when (val dl = downloadState) {
+                    is AppUpdateChecker.DownloadState.Downloading -> {
+                        LinearProgressIndicator(
+                            progress = { dl.fraction ?: 0f },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = TEXT_INSET, end = ROW_INSET, bottom = 10.dp),
+                        )
+                    }
+                    is AppUpdateChecker.DownloadState.Ready -> {
+                        SettingsRow(
+                            icon = SfIcons.Download,
+                            title = "Install update",
+                            subtitle = "Tap to install downloaded APK",
+                            onClick = { AppUpdateChecker.installApk(context, dl.file) },
+                        )
+                    }
+                    else -> {
+                        availableUpdate?.apkUrl?.let { apkUrl ->
+                            SettingsRow(
+                                icon = SfIcons.Download,
+                                title = "Download v${availableUpdate!!.version}",
+                                subtitle = "Tap to download from GitHub Releases",
+                                onClick = {
+                                    scope.launch { AppUpdateChecker.downloadApk(context) }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            row("utkpjpt", "developer", "mahi", "github", divided = true) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp, horizontal = ROW_INSET),
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.dev_avatar),
+                        contentDescription = "utkpjpt",
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "utkpjpt",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "STAX v$version · arm64-v8a",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.made_for_mahi),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
         }
@@ -3188,6 +3384,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     NETWORK(R.string.network),
     YOUR_DATA(R.string.your_data),
     MISCELLANEOUS(R.string.miscellaneous),
+    UPDATES(R.string.updates),
     LANGUAGE(R.string.language),
     ;
 
@@ -3203,6 +3400,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             NETWORK -> SfIcons.Dns
             YOUR_DATA -> SfIcons.YourData
             MISCELLANEOUS -> SfIcons.Miscellaneous
+            UPDATES -> Icons.Rounded.SystemUpdate
             LANGUAGE -> SfIcons.Language
         }
 }

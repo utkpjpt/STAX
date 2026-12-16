@@ -167,6 +167,7 @@ import com.music.stax.data.model.durationMillis
 import com.music.stax.data.scrobbling.LastFM
 import com.music.stax.data.scrobbling.ResonanceManager
 import com.music.stax.data.settings.AppSettings
+import com.music.stax.data.settings.DynamicThemeMode
 import com.music.stax.data.settings.BitPerfectMode
 import com.music.stax.ui.AddonBlockedAlert
 import com.music.stax.data.settings.LibrarySort
@@ -392,8 +393,16 @@ import com.music.stax.ui.replay.ReplayShareSheet
 import com.music.stax.ui.replay.ReplayStories
 import com.music.stax.ui.replay.ReplayStoryPage
 import com.music.stax.ui.replay.rememberReplayState
+import com.music.stax.ui.theme.DynamicThemeState
 import com.music.stax.ui.theme.StaxTheme
 import com.music.stax.ui.theme.rememberArtworkPalette
+import androidx.palette.graphics.Palette
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
+import kotlinx.coroutines.withContext
 import com.music.stax.data.canvas.AppleArtistArtRepository
 import com.music.stax.data.canvas.keyColors
 import com.music.stax.ui.theme.SystemBarIcons
@@ -466,6 +475,8 @@ class MainActivity : AppCompatActivity() {
         MusicLink.consume(intent)
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
+            val dynamicThemeMode by AppSettings.dynamicThemeMode.collectAsStateWithLifecycle()
+            val dynamicSeedColor by DynamicThemeState.seedColor.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
             val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
             val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
@@ -482,7 +493,12 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            StaxTheme(darkTheme = darkTheme, font = appFont) {
+            StaxTheme(
+                darkTheme = darkTheme,
+                font = appFont,
+                dynamicSeedColor = if (dynamicThemeMode != DynamicThemeMode.OFF) dynamicSeedColor else null,
+                expressiveDynamic = dynamicThemeMode == DynamicThemeMode.EXPRESSIVE,
+            ) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for Stax, is a page that
                 // paints no background of its own. Everywhere a page is not
@@ -1742,6 +1758,44 @@ private fun StaxApp(
         )
         playFrom(songs, index, source)
     }
+    val currentDynamicThemeMode by AppSettings.dynamicThemeMode.collectAsStateWithLifecycle()
+    val appContextForPalette = LocalContext.current
+    LaunchedEffect(player.song?.thumbnailUrl, currentDynamicThemeMode) {
+        if (currentDynamicThemeMode == DynamicThemeMode.OFF) {
+            DynamicThemeState.seedColor.value = null
+            return@LaunchedEffect
+        }
+        val url = player.song?.thumbnailUrl
+        if (url.isNullOrBlank()) {
+            DynamicThemeState.seedColor.value = null
+            return@LaunchedEffect
+        }
+        val extracted = withContext(Dispatchers.IO) {
+            runCatching {
+                val loader = SingletonImageLoader.get(appContextForPalette)
+                val req = ImageRequest.Builder(appContextForPalette)
+                    .data(url)
+                    .size(128)
+                    .allowHardware(false)
+                    .build()
+                val res = loader.execute(req)
+                if (res is SuccessResult) {
+                    val bmp = res.image.toBitmap()
+                    val palette = Palette.from(bmp).maximumColorCount(8).generate()
+                    val swatch = palette.vibrantSwatch
+                        ?: palette.lightVibrantSwatch
+                        ?: palette.darkVibrantSwatch
+                        ?: palette.dominantSwatch
+                        ?: palette.mutedSwatch
+                    swatch?.rgb?.let { androidx.compose.ui.graphics.Color(it) }
+                } else null
+            }.getOrNull()
+        }
+        if (extracted != null) {
+            DynamicThemeState.seedColor.value = extracted
+        }
+    }
+
     LaunchedEffect(player.song?.videoId) {
         if (optimisticVersionSong?.videoId == player.song?.videoId ||
             (optimisticVersionSong != null && player.song?.videoId != convertedAudioId && player.song?.videoId != convertedVideoId && player.song?.videoId != keepVideoId)

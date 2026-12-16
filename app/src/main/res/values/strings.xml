@@ -384,6 +384,15 @@
     <string name="app_icon_pixel_neon_cyan" translatable="false">Pixel Neon Cyan</string>
     <string name="app_icon_pixel_neon_violet" translatable="false">Pixel Neon Violet</string>
     <string name="theme">Theme</string>
+    <string name="dynamic_theme">Dynamic theme</string>
+    <string name="dynamic_theme_subtitle">Adapts app colors to the playing album cover</string>
+    <string name="dynamic_theme_expressive">Expressive palette</string>
+    <string name="dynamic_theme_expressive_subtitle">Richer saturation and tinted surfaces from album art</string>
+    <string name="updates">Updates</string>
+    <string name="check_for_updates">Check for updates</string>
+    <string name="checking_for_updates">Checking GitHub releases…</string>
+    <string name="up_to_date">Up to date</string>
+    <string name="made_for_mahi">MADE FOR MAHI</string>
     <string name="font">Font</string>
     <string name="font_default">Default</string>
     <string name="font_legacy">Legacy</string>

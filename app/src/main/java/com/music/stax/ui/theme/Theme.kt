@@ -1,14 +1,21 @@
 package com.music.stax.ui.theme
 
 import android.app.Activity
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.ColorUtils
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.TextStyle
@@ -18,6 +25,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.music.stax.R
 import com.music.stax.data.settings.AppFont
+import kotlinx.coroutines.flow.MutableStateFlow
+
+object DynamicThemeState {
+    val seedColor = MutableStateFlow<Color?>(null)
+}
 
 // Apple Music's signature red. No longer the primary accent, but kept for the
 // spots (Replay's rank badge) that want that specific red regardless of theme.
@@ -142,16 +154,91 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 fun StaxTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     font: AppFont = AppFont.DEFAULT,
+    dynamicSeedColor: Color? = null,
+    expressiveDynamic: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val targetScheme = if (dynamicSeedColor != null) {
+        buildDynamicColorScheme(darkTheme, dynamicSeedColor, expressiveDynamic)
+    } else {
+        if (darkTheme) DarkColors else LightColors
+    }
+    val animSpec = tween<Color>(durationMillis = 450)
+    val primary by animateColorAsState(targetScheme.primary, animSpec, label = "primary")
+    val onPrimary by animateColorAsState(targetScheme.onPrimary, animSpec, label = "onPrimary")
+    val secondary by animateColorAsState(targetScheme.secondary, animSpec, label = "secondary")
+    val background by animateColorAsState(targetScheme.background, animSpec, label = "background")
+    val surface by animateColorAsState(targetScheme.surface, animSpec, label = "surface")
+    val surfaceVariant by animateColorAsState(targetScheme.surfaceVariant, animSpec, label = "surfaceVariant")
+
+    val animatedScheme = targetScheme.copy(
+        primary = primary,
+        onPrimary = onPrimary,
+        secondary = secondary,
+        background = background,
+        surface = surface,
+        surfaceVariant = surfaceVariant,
+    )
+
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = animatedScheme,
         typography = when (font) {
             AppFont.DEFAULT -> StaxTypography
             AppFont.LEGACY -> LegacyTypography
         },
         content = content,
     )
+}
+
+private fun buildDynamicColorScheme(
+    darkTheme: Boolean,
+    seed: Color,
+    expressive: Boolean,
+): ColorScheme {
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(seed.toArgb(), hsl)
+    val hue = hsl[0]
+    val sat = hsl[1].coerceIn(0.25f, 1f)
+
+    return if (darkTheme) {
+        val primaryColor = Color(ColorUtils.HSLToColor(floatArrayOf(hue, if (expressive) (sat * 1.15f).coerceAtMost(0.95f) else (sat * 0.75f).coerceAtMost(0.75f), if (expressive) 0.72f else 0.78f)))
+        val secondaryColor = Color(ColorUtils.HSLToColor(floatArrayOf((hue + 35f) % 360f, if (expressive) 0.85f else 0.55f, 0.70f)))
+        val bgColor = Color(ColorUtils.HSLToColor(floatArrayOf(hue, if (expressive) 0.32f else 0.14f, if (expressive) 0.07f else 0.04f)))
+        val surfaceColor = Color(ColorUtils.HSLToColor(floatArrayOf(hue, if (expressive) 0.34f else 0.16f, if (expressive) 0.11f else 0.07f)))
+        val variantColor = Color(ColorUtils.HSLToColor(floatArrayOf(hue, if (expressive) 0.36f else 0.18f, if (expressive) 0.17f else 0.12f)))
+        val outlineColor = Color(ColorUtils.HSLToColor(floatArrayOf(hue, if (expressive) 0.28f else 0.14f, 0.24f)))
+        darkColorScheme(
+            primary = primaryColor,
+            onPrimary = if (primaryColor.luminance() > 0.5f) Color.Black else Color.White,
+            secondary = secondaryColor,
+            background = bgColor,
+            onBackground = Color.White,
+            surface = surfaceColor,
+            onSurface = Color.White,
+            surfaceVariant = variantColor,
+            onSurfaceVariant = Color(0xFFB8B8C2),
+            outline = outlineColor,
+        )
+    } else {
+        val primaryColor = Color(ColorUtils.HSLToColor(floatArrayOf(hue, if (expressive) (sat * 1.1f).coerceAtMost(0.92f) else (sat * 0.75f).coerceAtMost(0.75f), if (expressive) 0.42f else 0.38f)))
+        val secondaryColor = Color(ColorUtils.HSLToColor(floatArrayOf((hue + 35f) % 360f, if (expressive) 0.75f else 0.50f, 0.46f)))
+        val bgColor = Color(ColorUtils.HSLToColor(floatArrayOf(hue, if (expressive) 0.35f else 0.14f, if (expressive) 0.96f else 0.98f)))
+        val surfaceColor = Color(ColorUtils.HSLToColor(floatArrayOf(hue, if (expressive) 0.32f else 0.14f, if (expressive) 0.93f else 0.96f)))
+        val variantColor = Color(ColorUtils.HSLToColor(floatArrayOf(hue, if (expressive) 0.36f else 0.16f, if (expressive) 0.88f else 0.92f)))
+        val outlineColor = Color(ColorUtils.HSLToColor(floatArrayOf(hue, if (expressive) 0.25f else 0.12f, 0.82f)))
+        lightColorScheme(
+            primary = primaryColor,
+            onPrimary = if (primaryColor.luminance() > 0.5f) Color.Black else Color.White,
+            secondary = secondaryColor,
+            background = bgColor,
+            onBackground = Color.Black,
+            surface = surfaceColor,
+            onSurface = Color.Black,
+            surfaceVariant = variantColor,
+            onSurfaceVariant = Color(0xFF55555E),
+            outline = outlineColor,
+        )
+    }
 }
 
 /**
