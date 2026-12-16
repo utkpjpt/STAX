@@ -328,6 +328,8 @@ fun SettingsScreen(
     val localMusicFolderUri by AppSettings.localMusicFolderUri.collectAsStateWithLifecycle()
     val highPerformanceMode by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
     val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
+    val force90HzFixed by AppSettings.force90HzFixed.collectAsStateWithLifecycle()
+    val disable120Hz by AppSettings.disable120Hz.collectAsStateWithLifecycle()
     val currentDisplay = LocalView.current.display
     val supportedRefreshRates = remember(currentDisplay) {
         currentDisplay.supportedPerformanceRefreshRates()
@@ -1638,6 +1640,36 @@ fun SettingsScreen(
                         ),
                     )
                 }
+            }
+            val force90HzTitle = stringResource(R.string.force_90hz_fixed)
+            row(force90HzTitle, "90hz", "refresh rate", "smooth") {
+                SettingsRow(
+                    icon = SfIcons.FrameRate,
+                    title = force90HzTitle,
+                    subtitle = stringResource(R.string.force_90hz_fixed_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = force90HzFixed,
+                            onCheckedChange = AppSettings::setForce90HzFixed,
+                        )
+                    },
+                    onClick = { AppSettings.setForce90HzFixed(!force90HzFixed) },
+                )
+            }
+            val disable120HzTitle = stringResource(R.string.disable_120hz)
+            row(disable120HzTitle, "120hz", "60hz", "off", "battery") {
+                SettingsRow(
+                    icon = SfIcons.FrameRate,
+                    title = disable120HzTitle,
+                    subtitle = stringResource(R.string.disable_120hz_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = disable120Hz,
+                            onCheckedChange = AppSettings::setDisable120Hz,
+                        )
+                    },
+                    onClick = { AppSettings.setDisable120Hz(!disable120Hz) },
+                )
             }
         }
 

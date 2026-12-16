@@ -497,6 +497,8 @@ object AppSettings {
     val karaokeStatus = MutableStateFlow(com.music.stax.ui.player.KaraokeStatus.Off)
     val themeMode = MutableStateFlow(ThemeMode.DARK)
     val appFont = MutableStateFlow(AppFont.DEFAULT)
+    val force90HzFixed = MutableStateFlow(false)
+    val disable120Hz = MutableStateFlow(false)
 
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
@@ -1272,6 +1274,8 @@ object AppSettings {
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
+        force90HzFixed.value = prefs.getBoolean(KEY_FORCE_90HZ_FIXED, false)
+        disable120Hz.value = prefs.getBoolean(KEY_DISABLE_120HZ, false)
         performanceRefreshRate.value = normalizePerformanceRefreshRate(
             prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
         )
@@ -1756,6 +1760,22 @@ object AppSettings {
     fun setAppFont(value: AppFont) {
         appFont.value = value
         prefs.edit().putString(KEY_APP_FONT, value.name).apply()
+    }
+
+    fun setForce90HzFixed(value: Boolean) {
+        force90HzFixed.value = value
+        if (value) disable120Hz.value = false
+        val editor = prefs.edit().putBoolean(KEY_FORCE_90HZ_FIXED, value)
+        if (value) editor.putBoolean(KEY_DISABLE_120HZ, false)
+        editor.apply()
+    }
+
+    fun setDisable120Hz(value: Boolean) {
+        disable120Hz.value = value
+        if (value) force90HzFixed.value = false
+        val editor = prefs.edit().putBoolean(KEY_DISABLE_120HZ, value)
+        if (value) editor.putBoolean(KEY_FORCE_90HZ_FIXED, false)
+        editor.apply()
     }
 
     fun setReduceAnimation(value: Boolean) {
@@ -2738,6 +2758,8 @@ object AppSettings {
     private const val KEY_KARAOKE_OTHER = "karaoke_other_level"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_APP_FONT = "app_font"
+    private const val KEY_FORCE_90HZ_FIXED = "force_90hz_fixed"
+    private const val KEY_DISABLE_120HZ = "disable_120hz"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION = "auto_play_on_bluetooth_connection"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"

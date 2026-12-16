@@ -453,6 +453,10 @@ internal fun <T> loadedWhole(songs: List<T>, continuation: String?): List<T> =
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setFlags(
+            android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+        )
         enableEdgeToEdge()
         // Before the composition, so a cold launch from a widget's artwork has
         // the request already standing by the time StaxApp first reads it.
@@ -467,9 +471,11 @@ class MainActivity : AppCompatActivity() {
             val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
             val iosOverscrollFactory = rememberIosOverscrollFactory()
             val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
+            val force90HzFixed by AppSettings.force90HzFixed.collectAsStateWithLifecycle()
+            val disable120Hz by AppSettings.disable120Hz.collectAsStateWithLifecycle()
             val composeView = LocalView.current
-            LaunchedEffect(highPerformance, performanceRefreshRate, composeView) {
-                applyPerformanceMode(highPerformance, performanceRefreshRate, composeView)
+            LaunchedEffect(highPerformance, performanceRefreshRate, force90HzFixed, disable120Hz, composeView) {
+                applyPerformanceMode(highPerformance, performanceRefreshRate, force90HzFixed, disable120Hz, composeView)
             }
             val darkTheme = when (theme) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -539,9 +545,52 @@ class MainActivity : AppCompatActivity() {
      * resolution. Android may still lower it for temperature, battery state or
      * hardware limits, which is why Settings describes this as a preference.
      */
-    private fun applyPerformanceMode(enabled: Boolean, refreshRate: Int, composeView: View) {
+    private fun applyPerformanceMode(
+        enabled: Boolean,
+        refreshRate: Int,
+        force90HzFixed: Boolean,
+        disable120Hz: Boolean,
+        composeView: View,
+    ) {
+        if (force90HzFixed || disable120Hz) {
+            val targetHz = if (force90HzFixed) 90f else 60f
+            val minHz = if (force90HzFixed) 88f else 59f
+            val maxHz = if (force90HzFixed) 92f else 61f
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val display = composeView.display ?: window.windowManager.defaultDisplay
+                val currentMode = display?.mode
+                val modes = display?.supportedModes.orEmpty()
+                val sameResModes = if (currentMode != null) {
+                    modes.filter {
+                        it.physicalWidth == currentMode.physicalWidth &&
+                            it.physicalHeight == currentMode.physicalHeight
+                    }
+                } else {
+                    modes.toList()
+                }
+                val matched = sameResModes.firstOrNull { it.refreshRate in minHz..maxHz }
+                    ?: modes.firstOrNull { it.refreshRate in minHz..maxHz }
+                window.attributes = window.attributes.apply {
+                    preferredDisplayModeId = matched?.modeId ?: 0
+                    preferredRefreshRate = matched?.refreshRate ?: targetHz
+                }
+            } else {
+                window.attributes = window.attributes.apply {
+                    preferredRefreshRate = targetHz
+                }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                window.setFrameRatePowerSavingsBalanced(!force90HzFixed)
+                composeView.requestedFrameRate = targetHz
+            }
+            return
+        }
+
         val supportedRefreshRate = composeView.display.resolvePerformanceRefreshRate(refreshRate)
         window.attributes = window.attributes.apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                preferredDisplayModeId = 0
+            }
             preferredRefreshRate = if (enabled) supportedRefreshRate.toFloat() else 0f
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
