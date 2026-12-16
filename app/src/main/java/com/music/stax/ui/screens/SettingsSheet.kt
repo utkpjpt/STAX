@@ -1602,22 +1602,10 @@ fun SettingsScreen(
                     trailing = {
                         IosSwitch(
                             checked = highPerformanceMode,
-                            onCheckedChange = { enabled ->
-                                if (enabled) {
-                                    showPerformanceWarning = true
-                                } else {
-                                    AppSettings.setHighPerformanceMode(false)
-                                }
-                            },
+                            onCheckedChange = AppSettings::setHighPerformanceMode,
                         )
                     },
-                    onClick = {
-                        if (highPerformanceMode) {
-                            AppSettings.setHighPerformanceMode(false)
-                        } else {
-                            showPerformanceWarning = true
-                        }
-                    },
+                    onClick = { AppSettings.setHighPerformanceMode(!highPerformanceMode) },
                 )
             }
             if (highPerformanceMode) {
