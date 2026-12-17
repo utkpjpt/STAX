@@ -88,7 +88,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.stax.R
+import androidx.compose.material.icons.rounded.PlaylistAdd
 import com.music.stax.data.listentogether.ListenTogether
+import com.music.stax.data.model.Song
+import com.music.stax.data.settings.AppSettings
+import com.music.stax.data.spotify.LocalPlaylistStore
 import com.music.stax.data.listentogether.PartyActivity
 import com.music.stax.data.listentogether.PartyMember
 import com.music.stax.data.listentogether.ServerConnectionState
@@ -864,6 +868,66 @@ private fun InAParty(
     }
 
     NowPlayingInTheParty(state)
+
+    val collabEnabled by AppSettings.collabPlaylistEnabled.collectAsStateWithLifecycle()
+    val partySongs = remember(state.queue.seq) {
+        state.queue.items.filter { !it.fromAutoplay }.ifEmpty { state.queue.items }.map { track ->
+            Song(
+                videoId = track.videoId,
+                title = track.title,
+                artist = track.artist,
+                thumbnailUrl = track.thumbnailUrl,
+            )
+        }
+    }
+    val collabContext = LocalContext.current
+    SettingsGroup(
+        header = stringResource(R.string.collab_playlist_header),
+        footer = stringResource(R.string.collab_playlist_footer),
+    ) {
+        SettingsRow(
+            icon = SfIcons.MusicNote,
+            title = stringResource(R.string.collab_playlist_live),
+            subtitle = if (collabEnabled) {
+                "Jam · ${state.code.orEmpty()} (${partySongs.size} tracks synced)"
+            } else {
+                stringResource(R.string.collab_playlist_live_subtitle)
+            },
+            trailing = {
+                IosSwitch(
+                    checked = collabEnabled,
+                    onCheckedChange = { enabled ->
+                        AppSettings.setCollabPlaylistEnabled(enabled)
+                        val code = state.code
+                        if (enabled && code != null && partySongs.isNotEmpty()) {
+                            LocalPlaylistStore.upsertCollaborativePlaylist(code, "Jam · $code", partySongs)
+                        }
+                    },
+                )
+            },
+            onClick = {
+                val next = !collabEnabled
+                AppSettings.setCollabPlaylistEnabled(next)
+                val code = state.code
+                if (next && code != null && partySongs.isNotEmpty()) {
+                    LocalPlaylistStore.upsertCollaborativePlaylist(code, "Jam · $code", partySongs)
+                }
+            },
+        )
+        if (partySongs.isNotEmpty()) {
+            RowDivider()
+            SettingsRow(
+                icon = androidx.compose.material.icons.Icons.Rounded.PlaylistAdd,
+                title = stringResource(R.string.collab_playlist_save_snapshot),
+                subtitle = "Save ${partySongs.size} tracks as a permanent playlist",
+                onClick = {
+                    val code = state.code.orEmpty()
+                    LocalPlaylistStore.savePlaylist("Jam $code (${partySongs.size})", partySongs)
+                    Toast.makeText(collabContext, "Saved collaborative playlist to Library", Toast.LENGTH_SHORT).show()
+                },
+            )
+        }
+    }
 
     SettingsGroup(
         header = stringResource(

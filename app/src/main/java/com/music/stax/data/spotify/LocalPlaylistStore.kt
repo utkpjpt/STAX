@@ -72,6 +72,19 @@ object LocalPlaylistStore {
         return playlist
     }
 
+    /**
+     * Creates or updates the live collaborative playlist for Listen Together [roomCode].
+     * Uses a deterministic id so real-time room queue updates keep the same playlist current.
+     */
+    fun upsertCollaborativePlaylist(roomCode: String, title: String, songs: List<Song>): LocalPlaylist {
+        val id = "collab_${roomCode.lowercase()}"
+        val playlist = LocalPlaylist(id = id, title = title, songs = songs)
+        val updated = listOf(playlist) + _playlists.value.filterNot { it.id == id }
+        _playlists.value = updated
+        persist(updated)
+        return playlist
+    }
+
     fun deletePlaylist(id: String) {
         val updated = _playlists.value.filterNot { it.id == id || it.browseId == id || it.id == id.removePrefix("local:playlist:") }
         _playlists.value = updated

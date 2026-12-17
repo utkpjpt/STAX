@@ -10,7 +10,9 @@ import com.music.stax.BuildConfig
 import com.music.stax.auth.EncryptedPrefs
 import com.music.stax.data.Http
 import com.music.stax.data.DebugLog as Log
+import com.music.stax.data.model.Song
 import com.music.stax.data.settings.AppSettings
+import com.music.stax.data.spotify.LocalPlaylistStore
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -708,6 +710,33 @@ object ListenTogether {
             normalizedSaved
         } else {
             defaultServer
+        }
+
+        // Keep the live collaborative playlist in sync whenever the room queue updates.
+        scope.launch {
+            var lastSyncedKey: Pair<String, Long>? = null
+            _state.collect { s ->
+                val partyCode = s.code ?: return@collect
+                if (!AppSettings.collabPlaylistEnabled.value) return@collect
+                val key = partyCode to s.queue.seq
+                if (key == lastSyncedKey) return@collect
+                val songs = s.queue.items.filter { !it.fromAutoplay }.ifEmpty { s.queue.items }.map { track ->
+                    Song(
+                        videoId = track.videoId,
+                        title = track.title,
+                        artist = track.artist,
+                        thumbnailUrl = track.thumbnailUrl,
+                    )
+                }
+                if (songs.isNotEmpty()) {
+                    lastSyncedKey = key
+                    LocalPlaylistStore.upsertCollaborativePlaylist(
+                        roomCode = partyCode,
+                        title = "Jam · $partyCode",
+                        songs = songs,
+                    )
+                }
+            }
         }
 
         val code = prefs.getString(KEY_CODE, null)

@@ -1112,6 +1112,11 @@
     <string name="listen_together_host_only_subtitle">Everyone else listens along and can pause on their own device</string>
     <string name="listen_together_host_only_notice">Only the host can control the music</string>
     <string name="listen_together_leave">Leave the party</string>
+    <string name="collab_playlist_header">Collaborative Playlist</string>
+    <string name="collab_playlist_live">Live collaborative playlist</string>
+    <string name="collab_playlist_live_subtitle">Syncs tracks added by you and friends in real time to your Library</string>
+    <string name="collab_playlist_save_snapshot">Save playlist snapshot</string>
+    <string name="collab_playlist_footer">Anyone in this room can add or reorder songs; changes sync automatically to your Library.</string>
     <string name="auto_party_leave_confirm">Tap again to leave</string>
     <string name="auto_local_permission_title">Allow access to music on your phone</string>
     <string name="auto_local_permission_subtitle">Open Stax on your phone to allow it</string>
