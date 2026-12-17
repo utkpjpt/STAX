@@ -77,11 +77,16 @@ object AppUpdateChecker {
 
     private const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/utkpjpt/STAX/releases/latest"
+    private const val LATEST_WEB_URL =
+        "https://github.com/utkpjpt/STAX/releases/latest"
 
     private val json = Json { ignoreUnknownKeys = true }
 
     private val _available = MutableStateFlow<UpdateInfo?>(null)
     val available = _available.asStateFlow()
+
+    private val _lastCheckFailed = MutableStateFlow(false)
+    val lastCheckFailed = _lastCheckFailed.asStateFlow()
 
     /** Where this update's APK download currently stands, for the dialog's progress row. */
     sealed interface DownloadState {
@@ -99,14 +104,15 @@ object AppUpdateChecker {
     private var downloadCancelled = false
 
     suspend fun check() = withContext(Dispatchers.IO) {
-        runCatching {
+        _lastCheckFailed.value = false
+        val apiHandled = runCatching {
             val request = Request.Builder().url(LATEST_RELEASE_URL).build()
             val body = Http.client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) null else response.body?.string()
-            } ?: return@runCatching
-            val release = json.parseToJsonElement(body) as? JsonObject ?: return@runCatching
-            val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
-            val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
+            } ?: return@runCatching false
+            val release = json.parseToJsonElement(body) as? JsonObject ?: return@runCatching false
+            val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching false
+            val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching false
             val asset = selectUpdateApk(release, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
             val notes = release["body"]?.jsonPrimitive?.contentOrNull
             val latest = tag.removePrefix("v")
@@ -120,6 +126,37 @@ object AppUpdateChecker {
                     notes = notes,
                 )
             }
+            true
+        }.getOrDefault(false)
+
+        if (apiHandled) return@withContext
+
+        // Fallback when api.github.com hits the 60/hr unauthenticated rate limit:
+        // github.com/utkpjpt/STAX/releases/latest redirects to .../releases/tag/vX.Y without rate limits.
+        val webHandled = runCatching {
+            val request = Request.Builder().url(LATEST_WEB_URL).build()
+            val finalUrl = Http.client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) null else response.request.url.toString()
+            } ?: return@runCatching false
+            if (!finalUrl.contains("/releases/tag/")) return@runCatching false
+            val tag = finalUrl.substringAfterLast("/releases/tag/").substringBefore("?").substringBefore("#")
+            if (tag.isBlank()) return@runCatching false
+            val latest = tag.removePrefix("v")
+            if (isNewer(latest, BuildConfig.VERSION_NAME)) {
+                _available.value = UpdateInfo(
+                    version = latest,
+                    releaseUrl = finalUrl,
+                    apkUrl = "https://github.com/utkpjpt/STAX/releases/download/$tag/STAX-$tag-arm64-v8a.apk",
+                    apkSha256 = null,
+                    apkSize = null,
+                    notes = null,
+                )
+            }
+            true
+        }.getOrDefault(false)
+
+        if (!webHandled) {
+            _lastCheckFailed.value = true
         }
     }
 

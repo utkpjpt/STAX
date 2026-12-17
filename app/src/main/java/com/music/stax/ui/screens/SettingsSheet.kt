@@ -2194,6 +2194,7 @@ fun SettingsScreen(
             var checkedOnce by remember { mutableStateOf(false) }
             val availableUpdate by AppUpdateChecker.available.collectAsStateWithLifecycle()
             val downloadState by AppUpdateChecker.download.collectAsStateWithLifecycle()
+            val lastCheckFailed by AppUpdateChecker.lastCheckFailed.collectAsStateWithLifecycle()
             val spinTransition = rememberInfiniteTransition(label = "update_spin")
             val spinAngle by spinTransition.animateFloat(
                 initialValue = 0f,
@@ -2225,6 +2226,7 @@ fun SettingsScreen(
                     subtitle = when {
                         isCheckingUpdate -> stringResource(R.string.checking_for_updates)
                         availableUpdate != null -> "Update available: v${availableUpdate!!.version}"
+                        checkedOnce && lastCheckFailed -> "Check failed — check your connection and try again"
                         checkedOnce -> "${stringResource(R.string.up_to_date)} · v$version"
                         else -> "Current version: v$version"
                     },
