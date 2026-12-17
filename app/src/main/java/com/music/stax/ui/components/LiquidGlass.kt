@@ -59,13 +59,13 @@ internal val LocalGlassExport = compositionLocalOf<LayerBackdrop?> { null }
  */
 fun isGlassSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean = sdkInt >= Build.VERSION_CODES.S
 
-/** Apple-matched defaults (Echo's GlassEffectConfig()), fixed rather than user sliders. */
-private const val VIBRANCY = 1f
-private const val BLUR_RADIUS_DP = 8f
-private const val LENS_HEIGHT = 0.5f
-private const val LENS_AMOUNT = 0.5f
-private const val LENS_MAX_DP = 48f
-private const val SURFACE_OPACITY = 0.4f
+/** Enhanced Liquid Glass defaults: rich vibrancy, crisp optical refraction, and crystal clarity. */
+private const val VIBRANCY = 1.35f
+private const val BLUR_RADIUS_DP = 6.5f
+private const val LENS_HEIGHT = 0.72f
+private const val LENS_AMOUNT = 0.85f
+private const val LENS_MAX_DP = 64f
+private const val SURFACE_OPACITY = 0.26f
 
 /**
  * Resolution fraction the glass surface records and processes its backdrop at.
@@ -78,7 +78,7 @@ private const val SURFACE_OPACITY = 0.4f
  * shader, on as many as six surfaces at once in the middle of a fold, and the
  * blur is what hides the upscale.
  */
-private const val GLASS_RESOLUTION_SCALE = 0.33f
+private const val GLASS_RESOLUTION_SCALE = 0.5f
 
 /**
  * The blur and resolution under [AppSettings.glassPerformance]. With no lens to
