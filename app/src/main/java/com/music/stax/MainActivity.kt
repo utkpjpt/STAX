@@ -173,6 +173,9 @@ import com.music.stax.ui.AddonBlockedAlert
 import com.music.stax.data.settings.LibrarySort
 import com.music.stax.data.settings.ThemeMode
 import com.music.stax.ui.components.AccountProfileSelector
+import com.music.stax.ui.components.AiDjFloatingButton
+import com.music.stax.ui.components.AiDjOverlayController
+import com.music.stax.ui.components.LiquidGlassAiDjOverlay
 import com.music.stax.ui.components.DacVolumeHud
 import com.music.stax.ui.components.DacVolumeKeys
 import com.music.stax.ui.components.LocalPlayingBarsMotion
@@ -686,7 +689,10 @@ private fun StaxApp(
     var showNowPlaying by remember { mutableStateOf(false) }
     // The DAC's own volume while direct USB output owns it; the full player
     // has its own bar for that, so the HUD stays out of its way.
-    androidx.compose.runtime.SideEffect { VolumeHud.suppressed = showNowPlaying }
+    androidx.compose.runtime.SideEffect {
+        VolumeHud.suppressed = showNowPlaying
+        AiDjOverlayController.showFab = selectedTab == TAB_HOME && !showNowPlaying
+    }
     // The Top Picks and mood artwork loop forever; nobody sees it with the
     // app in the background or Now Playing pulled up over the page.
     val appForeground = com.music.stax.ui.rememberIsForeground()
@@ -4579,7 +4585,10 @@ private fun StaxApp(
                         .align(Alignment.BottomCenter)
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
                         .fillMaxWidth()
-                        .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                        .onSizeChanged {
+                            floatingBarsHeight.intValue = it.height
+                            AiDjOverlayController.navBarHeightPx = it.height
+                        },
                 ) {
                     QueueActionNoticeHost(queueNotice)
                     // Liquid glass replaces the two stacked bars with the single
@@ -4624,7 +4633,10 @@ private fun StaxApp(
                         // already been bounded by the time it is applied.
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
                         .fillMaxWidth()
-                        .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                        .onSizeChanged {
+                            floatingBarsHeight.intValue = it.height
+                            AiDjOverlayController.navBarHeightPx = it.height
+                        },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     QueueActionNoticeHost(queueNotice)
@@ -5918,94 +5930,18 @@ private fun StaxApp(
 
         // ---- Google sign-in (full screen WebView) ----
         webSession?.let { mode ->
-            BackHandler { webSession = null }
-            // Raised by "Use this channel", read by the browser as "take the
-            // session from the page as it now stands". A counter rather than a
-            // flag so a second tap, after a failed first one, is still a new
-            // request rather than a value that was already true.
-            var captureRequest by remember(mode) { mutableIntStateOf(0) }
-            var captureFailed by remember(mode) { mutableStateOf(false) }
-            var pageReady by remember(mode) { mutableStateOf(false) }
-            var confirmingProfile by remember(mode) { mutableStateOf(false) }
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Column(Modifier.fillMaxSize()) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(onClick = { webSession = null }) {
-                            Icon(
-                                Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.close),
-                                tint = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = when (mode) {
-                                    WebSessionMode.SIGN_IN -> stringResource(R.string.sign_in_youtube_music)
-                                    WebSessionMode.SWITCH_CHANNEL -> stringResource(R.string.choose_profile)
-                                },
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                            if (pageReady) {
-                                Text(
-                                    text = if (captureFailed) {
-                                         stringResource(R.string.profile_unavailable)
-                                     } else {
-                                         stringResource(R.string.switch_profile_hint)
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                )
-                            }
-                        }
-                        if (pageReady) {
-                            TextButton(onClick = {
-                                captureFailed = false
-                                confirmingProfile = true
-                                captureRequest++
-                            }, enabled = !confirmingProfile) {
-                                Text(
-                                    if (confirmingProfile) stringResource(R.string.checking)
-                                    else stringResource(R.string.use_this_profile),
-                                )
-                            }
-                        }
-                    }
-                    YtMusicLoginScreen(
-                        mode = mode,
-                        initialCookie = if (mode == WebSessionMode.SWITCH_CHANNEL) {
-                            googleAccounts.firstOrNull { it.accountId == activeAccountId }?.cookie
-                        } else null,
-                        captureRequest = captureRequest,
-                        onPageReady = { pageReady = it },
-                        onCaptureUnavailable = {
-                            confirmingProfile = false
-                            captureFailed = true
-                        },
-                        onCaptured = { session ->
-                            viewModel.onWebSession(session, mode) { accepted ->
-                                confirmingProfile = false
-                                if (accepted) {
-                                    webSession = null
-                                    if (mode == WebSessionMode.SIGN_IN) {
-                                        navigator.clear()
-                                        selectedTab = TAB_LIBRARY
-                                    }
-                                } else {
-                                    captureFailed = true
-                                }
-                            }
-                        },
-                    )
-                }
-            }
+            WebSessionOverlayHost(
+                mode = mode,
+                initialCookie = if (mode == WebSessionMode.SWITCH_CHANNEL) {
+                    googleAccounts.firstOrNull { it.accountId == activeAccountId }?.cookie
+                } else null,
+                viewModel = viewModel,
+                onClose = { webSession = null },
+                onSignInAccepted = {
+                    navigator.clear()
+                    selectedTab = TAB_LIBRARY
+                },
+            )
         }
 
         // ---- Update available (once per launch; held until the welcome is done) ----
@@ -6014,6 +5950,13 @@ private fun StaxApp(
                 UpdateDialogHost(update, hazeState, onClose = { showUpdateDialog = false })
             }
         }
+
+        AiDjOverlayHost(
+            signedIn = signedIn,
+            onPlayRadio = playRadio,
+            onPlaySongsNext = playSongsNext,
+            onNotify = showQueueNotice,
+        )
 
         if (showLyricsSources) {
             BackHandler { showLyricsSources = false }
@@ -6067,24 +6010,11 @@ private fun StaxApp(
 
         val menuFolder = detail?.browseId?.takeIf { it.isDeviceFolder() }
         if (folderMenuOpen && menuFolder != null) {
-            BackHandler { folderMenuOpen = false }
-            val downloadsFolder = menuFolder == "local:downloads"
-            val viewType = folderViewTypeOf(menuFolder)
-            FrostedFolderMenu(
+            FolderMenuOverlayHost(
+                menuFolder = menuFolder,
                 hazeState = hazeState,
                 sort = folderSortOf(menuFolder),
-                viewType = viewType,
-                onSort = { option ->
-                    if (downloadsFolder) AppSettings.setDownloadedMusicSort(option)
-                    else AppSettings.setLocalMusicSort(option)
-                    folderMenuOpen = false
-                },
-                onToggleViewType = {
-                    val next = if (viewType == LibraryViewType.GRID) LibraryViewType.LIST else LibraryViewType.GRID
-                    if (downloadsFolder) AppSettings.setDownloadedMusicViewType(next)
-                    else AppSettings.setLocalMusicViewType(next)
-                    folderMenuOpen = false
-                },
+                viewType = folderViewTypeOf(menuFolder),
                 onDismiss = { folderMenuOpen = false },
             )
         }
@@ -7131,3 +7061,165 @@ private fun homeSectionsFor(
         add(HomeSectionPref(HomeLayout.FIND_YOUR_MOOD, moodsTitle))
     }
 }.distinctBy { it.key }
+
+@Composable
+private fun WebSessionOverlayHost(
+    mode: WebSessionMode,
+    initialCookie: String?,
+    viewModel: MainViewModel,
+    onClose: () -> Unit,
+    onSignInAccepted: () -> Unit,
+) {
+    BackHandler { onClose() }
+    var captureRequest by remember(mode) { mutableIntStateOf(0) }
+    var captureFailed by remember(mode) { mutableStateOf(false) }
+    var pageReady by remember(mode) { mutableStateOf(false) }
+    var confirmingProfile by remember(mode) { mutableStateOf(false) }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onClose) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.close),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = when (mode) {
+                            WebSessionMode.SIGN_IN -> stringResource(R.string.sign_in_youtube_music)
+                            WebSessionMode.SWITCH_CHANNEL -> stringResource(R.string.choose_profile)
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    if (pageReady) {
+                        Text(
+                            text = if (captureFailed) {
+                                stringResource(R.string.profile_unavailable)
+                            } else {
+                                stringResource(R.string.switch_profile_hint)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                        )
+                    }
+                }
+                if (pageReady) {
+                    TextButton(onClick = {
+                        captureFailed = false
+                        confirmingProfile = true
+                        captureRequest++
+                    }, enabled = !confirmingProfile) {
+                        Text(
+                            if (confirmingProfile) stringResource(R.string.checking)
+                            else stringResource(R.string.use_this_profile),
+                        )
+                    }
+                }
+            }
+            YtMusicLoginScreen(
+                mode = mode,
+                initialCookie = initialCookie,
+                captureRequest = captureRequest,
+                onPageReady = { pageReady = it },
+                onCaptureUnavailable = {
+                    confirmingProfile = false
+                    captureFailed = true
+                },
+                onCaptured = { session ->
+                    viewModel.onWebSession(session, mode) { accepted ->
+                        confirmingProfile = false
+                        if (accepted) {
+                            onClose()
+                            if (mode == WebSessionMode.SIGN_IN) {
+                                onSignInAccepted()
+                            }
+                        } else {
+                            captureFailed = true
+                        }
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FolderMenuOverlayHost(
+    menuFolder: String,
+    hazeState: HazeState,
+    sort: com.music.stax.data.settings.LocalMusicSort,
+    viewType: LibraryViewType,
+    onDismiss: () -> Unit,
+) {
+    BackHandler { onDismiss() }
+    val downloadsFolder = menuFolder == "local:downloads"
+    FrostedFolderMenu(
+        hazeState = hazeState,
+        sort = sort,
+        viewType = viewType,
+        onSort = { option ->
+            if (downloadsFolder) AppSettings.setDownloadedMusicSort(option)
+            else AppSettings.setLocalMusicSort(option)
+            onDismiss()
+        },
+        onToggleViewType = {
+            val next = if (viewType == LibraryViewType.GRID) LibraryViewType.LIST else LibraryViewType.GRID
+            if (downloadsFolder) AppSettings.setDownloadedMusicViewType(next)
+            else AppSettings.setLocalMusicViewType(next)
+            onDismiss()
+        },
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
+private fun AiDjOverlayHost(
+    signedIn: Boolean,
+    onPlayRadio: (Song, QueueSource) -> Unit,
+    onPlaySongsNext: (List<Song>) -> Unit,
+    onNotify: (String) -> Unit,
+) {
+    val density = LocalDensity.current
+    val fabBottomDp = with(density) { AiDjOverlayController.navBarHeightPx.toDp().value.toInt().coerceAtLeast(88) } + 14
+    Box(modifier = Modifier.fillMaxSize()) {
+        AiDjFloatingButton(
+            visible = AiDjOverlayController.showFab && !AiDjOverlayController.visible,
+            bottomPaddingDp = fabBottomDp,
+            onClick = AiDjOverlayController::open,
+            modifier = Modifier.align(Alignment.BottomEnd),
+        )
+        AnimatedVisibility(
+            visible = AiDjOverlayController.visible,
+            enter = fadeIn(tween(240)),
+            exit = fadeOut(tween(180)),
+        ) {
+            LiquidGlassAiDjOverlay(
+                signedIn = signedIn,
+                onDismiss = AiDjOverlayController::close,
+                onPlaySet = { songs, title ->
+                    if (songs.isNotEmpty()) {
+                        onPlayRadio(
+                            songs.first(),
+                            QueueSource(title, PlaybackSourceType.HOME),
+                        )
+                        if (songs.size > 1) {
+                            onPlaySongsNext(songs.drop(1))
+                        }
+                    }
+                    AiDjOverlayController.close()
+                },
+                onNotify = onNotify,
+            )
+        }
+    }
+}
