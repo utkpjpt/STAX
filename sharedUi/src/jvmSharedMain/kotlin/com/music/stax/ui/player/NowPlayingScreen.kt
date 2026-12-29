@@ -154,6 +154,7 @@ import com.music.stax.ui.components.ExplicitBadge
 import com.music.stax.ui.components.VideoThumbnails
 import com.music.stax.ui.components.menuAnchor
 import com.music.stax.ui.theme.HideStatusBar
+import com.music.stax.ui.theme.MotionTokens
 import com.music.stax.ui.theme.rememberScreenOrientation
 import com.music.stax.ui.theme.StatusBarIcons
 import com.music.stax.ui.theme.stableStatusBarInsets
@@ -1739,12 +1740,18 @@ fun NowPlayingScreen(
                 !settlingToSquare
         ) 1f else 0f,
         // Keep the ordinary sleeve at the square endpoint after promotion, too.
-        animationSpec = if (settlingToSquare) snap() else tween(durationMillis = 420, easing = FastOutSlowInEasing),
+        // ui-animation-polish: strong ease-out for responsive hero entrance.
+        animationSpec = if (settlingToSquare) snap() else MotionTokens.enterSpec(MotionTokens.DUR_PAGE),
         label = "heroCanvas",
     )
     val spotifyChromeAlpha by animateFloatAsState(
         targetValue = if (!spotifyCanvasPresentation || spotifyCanvasControlsOpen) 1f else 0f,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        // ui-animation-polish: fast exit (160ms ease-in) / responsive entrance (200ms strong ease-out).
+        animationSpec = if (!spotifyCanvasPresentation || spotifyCanvasControlsOpen) {
+            MotionTokens.enterSpec(MotionTokens.DUR_BASE)
+        } else {
+            MotionTokens.exitSpec(MotionTokens.DUR_EXIT)
+        },
         label = "spotifyCanvasChrome",
     )
     // How tall that banner is, worked out down in the layout where the sleeve's
@@ -3890,7 +3897,15 @@ fun NowPlayingScreen(
                                 AutoMixIncomingStill(
                                     heroIncomingStill, pair::reveal, pair.generation, polish = !stillMoving,
                                 )
-                            } else AutoMixPlayerCover(
+                            } else ShatterArtworkTransition(
+                                trackKey = song.videoId,
+                                artworkImage = art.decodedCover?.image,
+                                direction = 1,
+                                cornerRadiusDp = 12.dp,
+                                reduceMotion = lyricsTranslation.reduceMotion,
+                                enabled = !fullBleedArt && !heroMode,
+                                modifier = Modifier.fillMaxSize(),
+                            ) { AutoMixPlayerCover(
                                 // Decode at the sleeve's *expanded* size, always.
                                 // Coil otherwise sizes the decode to however large
                                 // this is when the request goes out — and changing
@@ -3948,6 +3963,7 @@ fun NowPlayingScreen(
                                         }
                                     },
                             )
+                            }
 
                             // Where the clip plays when it can't have the banner:
                             // inside the same clip as the still art, taking the

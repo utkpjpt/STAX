@@ -148,7 +148,8 @@ internal class PlayerArtwork(
 
     /** This cover's memory-cache entry, once it has been drawn. */
     private var shown: MemoryCache.Key? = null
-    private var decodedCover: DecodedAutoMixCover? = null
+    internal var decodedCover by mutableStateOf<DecodedAutoMixCover?>(null)
+        private set
     private var decodedDuringMix: Long? = null
 
     fun decodedCoverBefore(generation: Long): DecodedAutoMixCover? =

@@ -139,6 +139,49 @@ enum class ThemeMode(val label: String) {
     SYSTEM("System"), LIGHT("Light"), DARK("Dark")
 }
 
+/** Switch between Classic Stax player styling and Baobei-inspired player layout. */
+enum class PlayerDesignStyle(val label: String) {
+    STAX("Classic Stax"),
+    BAOBEI("Baobei"),
+}
+
+/** Curated light-mode ("white mode") palettes with Ivory as the default. */
+enum class LightShade(
+    val label: String,
+    val bgHex: Long,
+    val surfaceHex: Long,
+    val variantHex: Long,
+    val outlineHex: Long,
+) {
+    IVORY("Ivory", 0xFFFFFFF0, 0xFFF5F5E6, 0xFFEAEAD8, 0xFFD9D9C6),
+    ALICE_BLUE("Alice Blue", 0xFFF0F8FF, 0xFFE5F1FC, 0xFFD8E8F7, 0xFFC5D8EC),
+    GHOST_WHITE("Ghost White", 0xFFF8F8FF, 0xFFEEEEF8, 0xFFE3E3F0, 0xFFD2D2E2),
+    MINT_CREAM("Mint Cream", 0xFFF5FFFA, 0xFFE8F5EE, 0xFFDBECE3, 0xFFC6DDD1),
+    SEASHELL("Seashell", 0xFFFFF5EE, 0xFFF5EAE2, 0xFFEBE0D7, 0xFFDACEC4),
+    PEARL("Pearl", 0xFFF0EAD6, 0xFFE6DFC9, 0xFFDCD4BC, 0xFFCBC3AA),
+    PARCHMENT("Parchment", 0xFFF1E9D2, 0xFFE7DEC5, 0xFFDDD3B8, 0xFFCCC2A6),
+    BONE_WHITE("Bone White", 0xFFF9F6EE, 0xFFEFECE2, 0xFFE5E1D6, 0xFFD5D0C3),
+}
+
+/** Curated dark-mode ("black mode") palettes. */
+enum class DarkShade(
+    val label: String,
+    val bgHex: Long,
+    val surfaceHex: Long,
+    val variantHex: Long,
+    val outlineHex: Long,
+) {
+    PANTHER("Panther", 0xFF121212, 0xFF1A1A1A, 0xFF242424, 0xFF333333),
+    SMOKEY("Smokey", 0xFF1C1C1E, 0xFF252528, 0xFF2F2F33, 0xFF404045),
+    GRAPHITE("Graphite", 0xFF22252A, 0xFF2B2F36, 0xFF353A42, 0xFF474E58),
+    MIDNIGHT("Midnight", 0xFF0B1021, 0xFF12182E, 0xFF1B233D, 0xFF2B3554),
+    CHARCOAL("Charcoal Black", 0xFF161618, 0xFF1F1F22, 0xFF29292E, 0xFF3A3A40),
+    SLATE_GREY("Slate Grey", 0xFF1F242B, 0xFF282E36, 0xFF323942, 0xFF444D59),
+    RAVEN("Raven Black", 0xFF0A0A0D, 0xFF131317, 0xFF1C1C22, 0xFF2D2D36),
+    GUNMETAL("Gunmetal", 0xFF20282E, 0xFF29333B, 0xFF333F49, 0xFF455461),
+    ONYX("Onyx", 0xFF0F0F12, 0xFF17171B, 0xFF212127, 0xFF32323A),
+}
+
 /**
  * How the app's SF Pro Display is set. [DEFAULT] draws each weight one cut
  * lighter and spaces it to Apple Music's own screens; [LEGACY] is the cut the
@@ -385,7 +428,7 @@ object AppSettings {
      * altering samples, and switching this off is the first thing a listener
      * chasing an untouched signal would do.
      */
-    val loudnessNormalization = MutableStateFlow(true)
+    val loudnessNormalization = MutableStateFlow(false)
 
     /** Skip loudness normalization while the active output is the phone's own speaker. */
     val loudnessOffOnSpeaker = MutableStateFlow(true)
@@ -497,7 +540,13 @@ object AppSettings {
 
     /** What Karaoke is doing, for the button; written by the playback service. */
     val karaokeStatus = MutableStateFlow(com.music.stax.ui.player.KaraokeStatus.Off)
-    val themeMode = MutableStateFlow(ThemeMode.SYSTEM)
+    val themeMode = MutableStateFlow(ThemeMode.LIGHT)
+    val lightShade = MutableStateFlow(LightShade.ALICE_BLUE)
+    val darkShade = MutableStateFlow(DarkShade.PANTHER)
+    val playerDesignStyle = MutableStateFlow(PlayerDesignStyle.STAX)
+    val focusQuality = MutableStateFlow(com.music.stax.data.sources.monochrome.MonochromeFocusQuality.HI_RES_LOSSLESS)
+    val monochromeSession = MutableStateFlow("")
+    val monochromeSessionExpires = MutableStateFlow(0L)
     val dynamicThemeMode = MutableStateFlow(DynamicThemeMode.OFF)
     val appFont = MutableStateFlow(AppFont.DEFAULT)
     val force90HzFixed = MutableStateFlow(true)
@@ -551,13 +600,13 @@ object AppSettings {
     val stopOnTaskRemoved = MutableStateFlow(true)
 
     /** Hides the volume slider on the main player, leaving the rest of the layout to reflow. */
-    val hideVolumeBar = MutableStateFlow(false)
+    val hideVolumeBar = MutableStateFlow(true)
 
     /** Hides the drag handle at the top of the main player; dragging down still closes it. */
-    val hidePlayerHandle = MutableStateFlow(false)
+    val hidePlayerHandle = MutableStateFlow(true)
 
     /** Hides the device status bar (clock, battery, notifications) while the main player is open. */
-    val hideStatusBarInPlayer = MutableStateFlow(false)
+    val hideStatusBarInPlayer = MutableStateFlow(true)
 
     /** Hides the "Playing from" / "Played by" caption at the top of the main player. */
     val hideSongStatus = MutableStateFlow(false)
@@ -635,7 +684,7 @@ object AppSettings {
      * much for: the bar's rim, shadow, tint and motion all stay. A Liquid Glass
      * option, honoured only while [liquidGlass] is on.
      */
-    val glassPerformance = MutableStateFlow(false)
+    val glassPerformance = MutableStateFlow(true)
 
     /**
      * Blurs what scrolls under the status bar and the top controls, easing out
@@ -732,7 +781,7 @@ object AppSettings {
      * the page colour, title, credit and buttons — stays as it is. Off by
      * default, the framed sleeve being the page's own look.
      */
-    val fullBleedDetailArtwork = MutableStateFlow(false)
+    val fullBleedDetailArtwork = MutableStateFlow(true)
 
     /** Shows the track's total duration at the end of the player scrubber. */
     val showTotalDuration = MutableStateFlow(true)
@@ -1238,7 +1287,7 @@ object AppSettings {
         }.getOrDefault(BitPerfectMode.OFF)
         usbAllowFixedVolume.value = prefs.getBoolean(KEY_USB_ALLOW_FIXED_VOLUME, false)
         convertForLimitedDac.value = prefs.getBoolean(KEY_CONVERT_FOR_LIMITED_DAC, false)
-        loudnessNormalization.value = prefs.getBoolean(KEY_LOUDNESS_NORMALIZATION, true)
+        loudnessNormalization.value = prefs.getBoolean(KEY_LOUDNESS_NORMALIZATION, false)
         loudnessOffOnSpeaker.value = prefs.getBoolean(KEY_LOUDNESS_OFF_ON_SPEAKER, true)
         dolbyAtmos.value = prefs.getBoolean(KEY_DOLBY_ATMOS, true)
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, true)
@@ -1262,8 +1311,25 @@ object AppSettings {
             other = prefs.getFloat(KEY_KARAOKE_OTHER, 1f).coerceIn(0f, 1f),
         )
         themeMode.value = runCatching {
-            ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "SYSTEM")
-        }.getOrDefault(ThemeMode.SYSTEM)
+            ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "LIGHT")
+        }.getOrDefault(ThemeMode.LIGHT)
+        lightShade.value = runCatching {
+            LightShade.valueOf(prefs.getString(KEY_LIGHT_SHADE, null) ?: LightShade.ALICE_BLUE.name)
+        }.getOrDefault(LightShade.ALICE_BLUE)
+        darkShade.value = runCatching {
+            DarkShade.valueOf(prefs.getString(KEY_DARK_SHADE, null) ?: DarkShade.PANTHER.name)
+        }.getOrDefault(DarkShade.PANTHER)
+        playerDesignStyle.value = runCatching {
+            PlayerDesignStyle.valueOf(prefs.getString(KEY_PLAYER_DESIGN, null) ?: PlayerDesignStyle.STAX.name)
+        }.getOrDefault(PlayerDesignStyle.STAX)
+        focusQuality.value = runCatching {
+            com.music.stax.data.sources.monochrome.MonochromeFocusQuality.valueOf(
+                prefs.getString(KEY_FOCUS_QUALITY, null)
+                    ?: com.music.stax.data.sources.monochrome.MonochromeFocusQuality.HI_RES_LOSSLESS.name,
+            )
+        }.getOrDefault(com.music.stax.data.sources.monochrome.MonochromeFocusQuality.HI_RES_LOSSLESS)
+        monochromeSession.value = prefs.getString(KEY_MONO_SESSION, "").orEmpty()
+        monochromeSessionExpires.value = prefs.getLong(KEY_MONO_SESSION_EXP, 0L)
         dynamicThemeMode.value = runCatching {
             DynamicThemeMode.valueOf(prefs.getString(KEY_DYNAMIC_THEME, null) ?: DynamicThemeMode.OFF.name)
         }.getOrDefault(DynamicThemeMode.OFF)
@@ -1288,9 +1354,9 @@ object AppSettings {
             prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
         )
         stopOnTaskRemoved.value = prefs.getBoolean(KEY_STOP_ON_TASK_REMOVED, true)
-        hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, false)
-        hidePlayerHandle.value = prefs.getBoolean(KEY_HIDE_PLAYER_HANDLE, false)
-        hideStatusBarInPlayer.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, false)
+        hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, true)
+        hidePlayerHandle.value = prefs.getBoolean(KEY_HIDE_PLAYER_HANDLE, true)
+        hideStatusBarInPlayer.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, true)
         hideSongStatus.value = prefs.getBoolean(KEY_HIDE_SONG_STATUS, false)
         hideLyricsPreview.value = prefs.getBoolean(KEY_HIDE_LYRICS_PREVIEW, false)
         lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
@@ -1316,7 +1382,7 @@ object AppSettings {
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
-        glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
+        glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, true)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
@@ -1336,7 +1402,7 @@ object AppSettings {
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, false)
         signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "").orEmpty())
         fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true)
-        fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, false)
+        fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, true)
         showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, true)
         // The old legacy mesh switch answers until a theme has been picked.
         playerTheme.value = runCatching {
@@ -1768,6 +1834,39 @@ object AppSettings {
     fun setThemeMode(value: ThemeMode) {
         themeMode.value = value
         prefs.edit().putString(KEY_THEME, value.name).apply()
+    }
+
+    fun setLightShade(value: LightShade) {
+        lightShade.value = value
+        prefs.edit().putString(KEY_LIGHT_SHADE, value.name).apply()
+    }
+
+    fun setDarkShade(value: DarkShade) {
+        darkShade.value = value
+        prefs.edit().putString(KEY_DARK_SHADE, value.name).apply()
+    }
+
+    fun setPlayerDesignStyle(value: PlayerDesignStyle) {
+        playerDesignStyle.value = value
+        prefs.edit().putString(KEY_PLAYER_DESIGN, value.name).apply()
+    }
+
+    fun setFocusQuality(value: com.music.stax.data.sources.monochrome.MonochromeFocusQuality) {
+        focusQuality.value = value
+        prefs.edit().putString(KEY_FOCUS_QUALITY, value.name).apply()
+    }
+
+    fun setMonochromeSession(session: String, expiresEpochSec: Long) {
+        monochromeSession.value = session
+        monochromeSessionExpires.value = expiresEpochSec
+        prefs.edit()
+            .putString(KEY_MONO_SESSION, session)
+            .putLong(KEY_MONO_SESSION_EXP, expiresEpochSec)
+            .apply()
+    }
+
+    fun clearMonochromeSession() {
+        setMonochromeSession("", 0L)
     }
 
     fun setDynamicThemeMode(value: DynamicThemeMode) {
@@ -2775,6 +2874,12 @@ object AppSettings {
     private const val KEY_KARAOKE_BASS = "karaoke_bass_level"
     private const val KEY_KARAOKE_OTHER = "karaoke_other_level"
     private const val KEY_THEME = "theme_mode"
+    private const val KEY_LIGHT_SHADE = "light_shade"
+    private const val KEY_DARK_SHADE = "dark_shade"
+    private const val KEY_PLAYER_DESIGN = "player_design_style"
+    private const val KEY_FOCUS_QUALITY = "monochrome_focus_quality"
+    private const val KEY_MONO_SESSION = "monochrome_session_token"
+    private const val KEY_MONO_SESSION_EXP = "monochrome_session_expires"
     private const val KEY_DYNAMIC_THEME = "dynamic_theme_mode"
     private const val KEY_APP_FONT = "app_font"
     private const val KEY_FORCE_90HZ_FIXED = "force_90hz_fixed"

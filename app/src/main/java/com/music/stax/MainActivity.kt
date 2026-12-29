@@ -478,6 +478,9 @@ class MainActivity : AppCompatActivity() {
         MusicLink.consume(intent)
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
+            val lightShade by AppSettings.lightShade.collectAsStateWithLifecycle()
+            val darkShade by AppSettings.darkShade.collectAsStateWithLifecycle()
+            val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
             val dynamicThemeMode by AppSettings.dynamicThemeMode.collectAsStateWithLifecycle()
             val dynamicSeedColor by DynamicThemeState.seedColor.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
@@ -499,6 +502,8 @@ class MainActivity : AppCompatActivity() {
             StaxTheme(
                 darkTheme = darkTheme,
                 font = appFont,
+                lightShade = lightShade,
+                darkShade = darkShade,
                 dynamicSeedColor = if (dynamicThemeMode != DynamicThemeMode.OFF) dynamicSeedColor else null,
                 expressiveDynamic = dynamicThemeMode == DynamicThemeMode.EXPRESSIVE,
             ) {

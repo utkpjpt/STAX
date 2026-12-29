@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.LinearProgressIndicator
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -146,7 +147,6 @@ import androidx.compose.ui.res.painterResource
 import com.music.stax.ui.haptics.HapticsSettings
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
-import com.music.stax.AppIcon
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -187,6 +187,11 @@ import com.music.stax.data.sources.DeviceCodecs
 import com.music.stax.data.settings.AudioQuality
 import com.music.stax.data.settings.DownloadQuality
 import com.music.stax.data.settings.ThemeMode
+import com.music.stax.data.settings.LightShade
+import com.music.stax.data.settings.DarkShade
+import com.music.stax.data.settings.PlayerDesignStyle
+import com.music.stax.data.sources.monochrome.MonochromeFocusQuality
+import com.music.stax.data.sources.monochrome.MonochromeSessionVerifier
 import com.music.stax.data.settings.AppFont
 import com.music.stax.data.settings.PlayerTheme
 import com.music.stax.data.stats.Backup
@@ -298,6 +303,12 @@ fun SettingsScreen(
     val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
     val translationLanguage by AppSettings.translationLanguage.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
+    val lightShade by AppSettings.lightShade.collectAsStateWithLifecycle()
+    val darkShade by AppSettings.darkShade.collectAsStateWithLifecycle()
+    val playerDesignStyle by AppSettings.playerDesignStyle.collectAsStateWithLifecycle()
+    val focusQuality by AppSettings.focusQuality.collectAsStateWithLifecycle()
+    val monochromeSession by AppSettings.monochromeSession.collectAsStateWithLifecycle()
+    val monochromeSessionExpires by AppSettings.monochromeSessionExpires.collectAsStateWithLifecycle()
     val dynamicThemeMode by AppSettings.dynamicThemeMode.collectAsStateWithLifecycle()
     val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
     val sessionId by AppSettings.audioSessionId.collectAsStateWithLifecycle()
@@ -1249,6 +1260,192 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
+            row("Player Design", "baobei", "classic", "stax", "layout", "style") {
+                SettingsRow(icon = Icons.Rounded.AutoAwesome, title = "Player Design", subtitle = playerDesignStyle.label)
+                SegmentedControl(
+                    options = PlayerDesignStyle.entries.map { it.label },
+                    selectedIndex = PlayerDesignStyle.entries.indexOf(playerDesignStyle),
+                    onSelect = { AppSettings.setPlayerDesignStyle(PlayerDesignStyle.entries[it]) },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            row("Focus Quality", "lossless", "flac", "hi-res", "atmos", "aac", "baobei", "monochrome") {
+                SettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = "Lossless Focus Quality",
+                    subtitle = "${focusQuality.label} · ${focusQuality.codecSummary}",
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(start = ROW_INSET, end = ROW_INSET, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MonochromeFocusQuality.entries.forEach { tier ->
+                        val selected = tier == focusQuality
+                        Text(
+                            text = tier.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable { AppSettings.setFocusQuality(tier) }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+                val isVerified = remember(monochromeSession, monochromeSessionExpires) {
+                    MonochromeSessionVerifier.isSessionValid(monochromeSession, monochromeSessionExpires)
+                }
+                val verifyScope = rememberCoroutineScope()
+                var showVerifyDialog by remember { mutableStateOf(false) }
+                var challengeInput by remember { mutableStateOf("") }
+                var verifyStatus by remember { mutableStateOf<String?>(null) }
+                var verifying by remember { mutableStateOf(false) }
+                SettingsRow(
+                    icon = Icons.Rounded.Check,
+                    title = "Native Lossless Session",
+                    subtitle = verifyStatus ?: if (isVerified) "Verified · apiv2.monochrome.st" else "Tap to verify via monochrome.st/challenge",
+                    onClick = { showVerifyDialog = true },
+                )
+                if (showVerifyDialog) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { showVerifyDialog = false },
+                        title = { Text("Verify Lossless Session") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("1. Open monochrome.st/challenge in your browser and complete verification.\n2. Paste the token below to verify against apiv2.monochrome.st/session.")
+                                androidx.compose.material3.OutlinedTextField(
+                                    value = challengeInput,
+                                    onValueChange = { challengeInput = it },
+                                    label = { Text("Session / Challenge Token") },
+                                    singleLine = true,
+                                )
+                                verifyStatus?.let {
+                                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            androidx.compose.material3.TextButton(
+                                enabled = !verifying && challengeInput.isNotBlank(),
+                                onClick = {
+                                    verifying = true
+                                    verifyStatus = "Verifying..."
+                                    verifyScope.launch {
+                                        val res = MonochromeSessionVerifier.exchangeToken(challengeInput)
+                                        verifying = false
+                                        res.onSuccess { s ->
+                                            AppSettings.setMonochromeSession(s.session, s.expiresEpochSec)
+                                            verifyStatus = "Verified! Lossless session active."
+                                            showVerifyDialog = false
+                                        }.onFailure { err ->
+                                            verifyStatus = err.message ?: "Verification failed"
+                                        }
+                                    }
+                                },
+                            ) { Text(if (verifying) "Checking..." else "Verify") }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(
+                                            android.content.Intent(
+                                                android.content.Intent.ACTION_VIEW,
+                                                android.net.Uri.parse(MonochromeSessionVerifier.CHALLENGE_URL),
+                                            ),
+                                        )
+                                    }
+                                },
+                            ) { Text("Open Challenge") }
+                        },
+                    )
+                }
+            }
+            row("Light Shade", "white", "ivory", "alice blue", "ghost white", "mint cream", "seashell", "pearl", "parchment", "bone") {
+                SettingsRow(icon = Icons.Rounded.Palette, title = "Light Mode Shade", subtitle = lightShade.label)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(start = ROW_INSET, end = ROW_INSET, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    LightShade.entries.forEach { shade ->
+                        val selected = shade == lightShade
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { AppSettings.setLightShade(shade) }
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(Color(shade.bgHex))
+                                    .border(
+                                        width = if (selected) 2.5.dp else 1.dp,
+                                        color = if (selected) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.18f),
+                                        shape = androidx.compose.foundation.shape.CircleShape,
+                                    ),
+                            )
+                            Text(
+                                text = shade.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            row("Dark Shade", "black", "panther", "smokey", "graphite", "midnight", "charcoal", "slate", "raven", "gunmetal", "onyx") {
+                SettingsRow(icon = Icons.Rounded.Palette, title = "Dark Mode Shade", subtitle = darkShade.label)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(start = ROW_INSET, end = ROW_INSET, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    DarkShade.entries.forEach { shade ->
+                        val selected = shade == darkShade
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { AppSettings.setDarkShade(shade) }
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(Color(shade.bgHex))
+                                    .border(
+                                        width = if (selected) 2.5.dp else 1.dp,
+                                        color = if (selected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.22f),
+                                        shape = androidx.compose.foundation.shape.CircleShape,
+                                    ),
+                            )
+                            Text(
+                                text = shade.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
             val dynamicThemeTitle = stringResource(R.string.dynamic_theme)
             row(dynamicThemeTitle, "album", "artwork", "color", "expressive") {
                 SettingsRow(
@@ -2124,67 +2321,6 @@ fun SettingsScreen(
                     },
                     onClick = { AppSettings.setShowNerdStats(!nerdStats) },
                 )
-            }
-            val appIconTitle = stringResource(R.string.app_icon)
-            row(appIconTitle, "icon", "launcher", "logo") {
-                var selectedIcon by remember { mutableStateOf(AppIcon.current(context)) }
-                SettingsRow(icon = SfIcons.Apps, title = appIconTitle)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    AppIcon.entries.forEach { option ->
-                        val selected = option == selectedIcon
-                        Column(
-                            modifier = Modifier
-                                .width(84.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .clickable {
-                                    selectedIcon = option
-                                    AppIcon.apply(context, option)
-                                }
-                                .padding(vertical = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            // A glass foreground holds the finished icon in its own shape on the
-                            // central 72 of 108 dp: scaled 1.5× it fills the tile as designed.
-                            // Only the default goes through an adaptive mask.
-                            val preview = option.previewRes
-                            if (preview == null) {
-                                AndroidView(
-                                    factory = { ctx ->
-                                        android.widget.ImageView(ctx).apply { setImageResource(option.iconRes) }
-                                    },
-                                    modifier = Modifier
-                                        .size(68.dp)
-                                        .clip(RoundedCornerShape(22.dp)),
-                                )
-                            } else {
-                                Image(
-                                    painter = painterResource(preview),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier
-                                        .size(68.dp)
-                                        .scale(1.5f),
-                                )
-                            }
-                            Text(
-                                text = stringResource(option.labelRes),
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (selected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                modifier = Modifier.padding(top = 6.dp),
-                            )
-                        }
-                    }
-                }
             }
         }
 

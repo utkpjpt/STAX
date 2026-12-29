@@ -41,8 +41,8 @@ buildscript {
  * No "v" in the name — the in-app updater reads it as a number; the "v" is the
  * release tag's alone.
  */
-extra["staxVersionCode"] = 47
-extra["staxVersionName"] = "2.0"
+extra["staxVersionCode"] = 51
+extra["staxVersionName"] = "2.4"
 
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",

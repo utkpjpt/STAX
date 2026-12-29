@@ -36,6 +36,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.music.stax.ui.haptics.HapticsSettings
+import com.music.stax.ui.components.CoverFlowCarousel
 import com.music.stax.ui.components.ShelfRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -283,6 +284,22 @@ fun HomeScreen(
                     MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
                 }
                 is UiState.Success -> {
+                    if (!chipFeed) {
+                        val coverFlowItems = state.data
+                            .flatMap { it.items }
+                            .filter { !it.thumbnailUrl.isNullOrBlank() }
+                            .distinctBy { it.thumbnailUrl }
+                            .take(18)
+                        if (coverFlowItems.size >= 2) {
+                            item(key = "home-coverflow") {
+                                CoverFlowCarousel(
+                                    items = coverFlowItems,
+                                    onItemClick = { clicked -> onItemClick(clicked, "CoverFlow") },
+                                    modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
+                                )
+                            }
+                        }
+                    }
                     if (recentlyPlayedLoading && !chipFeed) {
                         recentlyPlayedSkeleton()
                     }

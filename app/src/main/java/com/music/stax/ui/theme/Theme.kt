@@ -25,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.music.stax.R
 import com.music.stax.data.settings.AppFont
+import com.music.stax.data.settings.DarkShade
+import com.music.stax.data.settings.LightShade
 import kotlinx.coroutines.flow.MutableStateFlow
 
 object DynamicThemeState {
@@ -98,9 +100,9 @@ private val StaxTypography = Typography(
     headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.4).sp),
     headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.25).sp),
     titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.2).sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = 0.05.sp),
-    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp, letterSpacing = 0.2.sp),
-    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.3.sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 17.sp, letterSpacing = 0.05.sp),
+    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 17.sp, letterSpacing = 0.2.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 15.sp, letterSpacing = 0.3.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, letterSpacing = 0.25.sp),
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, letterSpacing = 0.3.sp),
 ).withFamily(SFProDisplay)
@@ -124,9 +126,9 @@ private val LegacyTypography = Typography(
     headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.7).sp),
     headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.4).sp),
     titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.3).sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = (-0.2).sp),
-    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp),
-    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 17.sp, letterSpacing = (-0.2).sp),
+    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 17.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 15.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp),
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp),
 ).withFamily(SFProDisplayLegacy)
@@ -150,10 +152,36 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
     labelSmall = labelSmall.copy(fontFamily = family),
 )
 
+private fun darkSchemeFor(shade: DarkShade) = darkColorScheme(
+    primary = Color.White,
+    onPrimary = Color.Black,
+    background = Color(shade.bgHex),
+    onBackground = Color.White,
+    surface = Color(shade.surfaceHex),
+    onSurface = Color.White,
+    surfaceVariant = Color(shade.variantHex),
+    onSurfaceVariant = Color(0xFFA8A8B0),
+    outline = Color(shade.outlineHex),
+)
+
+private fun lightSchemeFor(shade: LightShade) = lightColorScheme(
+    primary = Color(0xFF141416),
+    onPrimary = Color.White,
+    background = Color(shade.bgHex),
+    onBackground = Color(0xFF141416),
+    surface = Color(shade.surfaceHex),
+    onSurface = Color(0xFF141416),
+    surfaceVariant = Color(shade.variantHex),
+    onSurfaceVariant = Color(0xFF5C5C62),
+    outline = Color(shade.outlineHex),
+)
+
 @Composable
 fun StaxTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     font: AppFont = AppFont.DEFAULT,
+    lightShade: LightShade = LightShade.IVORY,
+    darkShade: DarkShade = DarkShade.PANTHER,
     dynamicSeedColor: Color? = null,
     expressiveDynamic: Boolean = false,
     content: @Composable () -> Unit,
@@ -161,7 +189,7 @@ fun StaxTheme(
     val targetScheme = if (dynamicSeedColor != null) {
         buildDynamicColorScheme(darkTheme, dynamicSeedColor, expressiveDynamic)
     } else {
-        if (darkTheme) DarkColors else LightColors
+        if (darkTheme) darkSchemeFor(darkShade) else lightSchemeFor(lightShade)
     }
     val animSpec = tween<Color>(durationMillis = 450)
     val primary by animateColorAsState(targetScheme.primary, animSpec, label = "primary")
