@@ -696,7 +696,6 @@ private fun StaxApp(
     // has its own bar for that, so the HUD stays out of its way.
     androidx.compose.runtime.SideEffect {
         VolumeHud.suppressed = showNowPlaying
-        AiDjOverlayController.showFab = selectedTab == TAB_HOME && !showNowPlaying
     }
     // The Top Picks and mood artwork loop forever; nobody sees it with the
     // app in the background or Now Playing pulled up over the page.
@@ -4163,6 +4162,15 @@ private fun StaxApp(
                     ?.takeIf { isDetailVisible && it.type == BrowseType.ARTIST }
                     ?.let { detailListStates.getOrPut(it.browseId) { LazyListState() } }
                 val homeHeadingVisible = route == null && detail == null && selectedTab == TAB_HOME
+                androidx.compose.runtime.SideEffect {
+                    AiDjOverlayController.showFab =
+                        onboardingComplete &&
+                        !onboardingVisible &&
+                        !showNowPlaying &&
+                        route == null &&
+                        detail == null &&
+                        (selectedTab == TAB_HOME || selectedTab == TAB_LIBRARY)
+                }
                 val headerListState = artistListState ?: homeListState.takeIf { homeHeadingVisible }
                 val fadeStart = if (artistListState != null) TOP_FADE_START else 0f
                 val fadeRamp = if (artistListState != null) TOP_FADE_RAMP else 1f

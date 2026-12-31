@@ -212,7 +212,7 @@ private fun voiceStyle(
  * it as far down as the panel does left the words ahead of the highlight hard
  * to read at a glance.
  */
-private const val UNSUNG_ALPHA = 0.45f
+private const val UNSUNG_ALPHA = 0.36f
 private const val UNSUNG_ALPHA_STRIP = 0.55f
 
 /**
@@ -232,7 +232,7 @@ private const val UNSUNG_ALPHA_STRIP = 0.55f
  * — so a line of quick syllables has no glow at all and a carried note lights
  * up letter by letter, which is where the light was always meant to come from.
  */
-private const val GLOW_ALPHA = 0.62f
+private const val GLOW_ALPHA = 0.72f
 
 /**
  * How far the bloom spreads off a letter. Tight, because it is a letter's worth
@@ -380,7 +380,9 @@ private val GAP_ROW_SPACING = 16.dp
  * only past that does the panel let go. The last entry stands for everything
  * further out, which is most of the list.
  */
-private val LINE_FALLOFF_ALPHA = floatArrayOf(1f, 0.8f, 0.7f, 0.58f, 0.46f)
+// Metrolist/MELORA-inspired focused lyric falloff: active line dominates clearly,
+// inactive lines step softly back so the eye locks straight onto the singing line.
+private val LINE_FALLOFF_ALPHA = floatArrayOf(1f, 0.48f, 0.30f, 0.18f, 0.10f)
 private val LINE_FALLOFF_BLUR = arrayOf(0.dp, 1.dp, 1.dp, 1.7.dp, 2.4.dp)
 
 /**
@@ -391,7 +393,7 @@ private val LINE_FALLOFF_BLUR = arrayOf(0.dp, 1.dp, 1.dp, 1.7.dp, 2.4.dp)
  * last entry is still a floor, not zero — the bottom of the screen stays
  * readable at a glance.
  */
-private val LINE_FALLOFF_ALPHA_PHONE = floatArrayOf(1f, 0.74f, 0.6f, 0.48f, 0.4f, 0.34f)
+private val LINE_FALLOFF_ALPHA_PHONE = floatArrayOf(1f, 0.46f, 0.28f, 0.16f, 0.10f, 0.06f)
 
 /**
  * The shape of the page the lyrics are going to fill.
@@ -424,7 +426,7 @@ private const val SKELETON_PERIOD_MS = 1_400
 private const val BROWSING_ALPHA = 0.8f
 
 /** The playing line sits at 1; the rest sit fractionally back from it. */
-private const val INACTIVE_SCALE = 0.98f
+private const val INACTIVE_SCALE = 0.86f
 
 /** A line under a finger dips, the way a button does. */
 private const val PRESSED_SCALE = 0.96f
@@ -2257,15 +2259,15 @@ internal fun LyricsPanel(
                 val alignEnd = duet && line.alignment == LyricAlignment.End
                 val style = if (isSynced) {
                     MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = 34.sp,
-                        lineHeight = 41.sp,
+                        fontSize = 38.sp,
+                        lineHeight = 46.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
                 } else {
                     MaterialTheme.typography.headlineMedium.copy(
-                        fontSize = 30.sp,
-                        lineHeight = 38.sp,
+                        fontSize = 34.sp,
+                        lineHeight = 42.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )

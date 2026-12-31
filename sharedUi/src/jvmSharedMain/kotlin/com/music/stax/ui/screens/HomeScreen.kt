@@ -497,8 +497,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeRows(
                             currentSong = currentSong,
                             isPlaying = isPlaying,
                         )
-                    // Listen again and Quick picks are lists on the web player,
-                    // as Recents is here: one pager for all three.
+                    // Listen again, Mostly played, Quick picks, Recents, and album shelves:
+                    // unified infinite 3D stacked deck with rotary dial sound + sharp haptic tick.
+                    } else if (shelf.items.count { !it.thumbnailUrl.isNullOrBlank() } >= 2) {
+                        CoverFlowCarousel(
+                            items = shelf.items,
+                            title = shelf.title,
+                            onItemClick = openItem,
+                            cardFraction = 0.62f,
+                            modifier = Modifier.padding(vertical = 6.dp),
+                        )
                     } else if (shelf.layout == ShelfLayout.LIST ||
                         shelf.title.equals(RECENTS_TITLE, ignoreCase = true)
                     ) {
