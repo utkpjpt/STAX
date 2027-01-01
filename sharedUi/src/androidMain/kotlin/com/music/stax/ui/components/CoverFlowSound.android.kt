@@ -16,22 +16,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Shared polyphonic SoundPool for the user's two CoverFlow trigger sounds:
- * - `res/raw/coverflow_tick.mp3`
- * - `res/raw/coverflow_tick_alt.mp3`
- *
- * Alternates between both clicks on consecutive ticks so fast multi-album swipes
- * sound organic and mechanical rather than repetitive, with `maxStreams = 8` so
- * overlapping ticks never cut off or stutter.
+ * Shared polyphonic SoundPool playing only the user's selected CoverFlow trigger sound
+ * (`res/raw/coverflow_tick.mp3`). `maxStreams = 8` allows rapid multi-album swipes to
+ * overlap cleanly without cutting off or stuttering.
  */
 private object CoverFlowSoundEngine {
     @Volatile private var pool: SoundPool? = null
-    @Volatile private var soundIds: IntArray = IntArray(0)
-    private val loadedIds = HashSet<Int>()
-    private val counter = AtomicInteger(0)
+    @Volatile private var soundId: Int = 0
+    @Volatile private var loaded: Boolean = false
     @Volatile private var lastPlayMs: Long = 0L
 
     private const val MIN_GAP_MS = 28L
@@ -50,17 +44,14 @@ private object CoverFlowSoundEngine {
                 .setAudioAttributes(attrs)
                 .build()
             sp.setOnLoadCompleteListener { _, id, status ->
-                if (status == 0) {
-                    synchronized(loadedIds) {
-                        loadedIds.add(id)
-                    }
+                if (status == 0 && id == soundId) {
+                    loaded = true
                 }
             }
-            val names = listOf("coverflow_tick", "coverflow_tick_alt")
-            soundIds = names.mapNotNull { name ->
-                val resId = appCtx.resources.getIdentifier(name, "raw", appCtx.packageName)
-                if (resId != 0) sp.load(appCtx, resId, 1) else null
-            }.toIntArray()
+            val resId = appCtx.resources.getIdentifier("coverflow_tick", "raw", appCtx.packageName)
+            if (resId != 0) {
+                soundId = sp.load(appCtx, resId, 1)
+            }
             pool = sp
         }
     }
@@ -86,20 +77,12 @@ private object CoverFlowSoundEngine {
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
 
-        // Polyphonic alternating trigger sound playback
+        // Single trigger sound via polyphonic SoundPool
         ensureLoaded(context)
         val sp = pool
-        val ids = soundIds
-        val played = if (sp != null && ids.isNotEmpty() && audioManager?.ringerMode != AudioManager.RINGER_MODE_SILENT) {
-            val picked = synchronized(loadedIds) {
-                if (loadedIds.isEmpty()) 0
-                else {
-                    val idx = (counter.getAndIncrement() and Int.MAX_VALUE) % ids.size
-                    val candidate = ids[idx]
-                    if (candidate in loadedIds) candidate else loadedIds.first()
-                }
-            }
-            if (picked != 0) sp.play(picked, 0.90f, 0.90f, 1, 0, 1.0f) != 0 else false
+        val sid = soundId
+        val played = if (sp != null && sid != 0 && loaded && audioManager?.ringerMode != AudioManager.RINGER_MODE_SILENT) {
+            sp.play(sid, 0.90f, 0.90f, 1, 0, 1.0f) != 0
         } else {
             false
         }

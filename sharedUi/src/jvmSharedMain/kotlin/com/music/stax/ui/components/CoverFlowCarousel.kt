@@ -28,9 +28,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
@@ -50,14 +53,13 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Exact native Compose port of `useplanes.com/r/cover-flow.json` styled like
- * **Apple Music + CoverFlow for visionOS**:
- * - Continuous spring-physics scrub (`stiffness = 150`, `dampingRatio = 0.90`, zero rigid paging)
- * - Exact `useplanes` rotationY, centerGap, stackSpacing, Z-depth scale, zIndex & depth dimming
- * - Infinite wrap-around scrolling rendering only the 7 visible slots (`[-3..+3]`) for 90-120 fps
- * - visionOS frosted translucent glass card frame with HD 1080px artwork + Title/Artist footer
- * - Click side card to snap smoothly to center; tap active card to play
- * - Exact `useplanes` synthesized rotary detent click sound + sharp `EFFECT_TICK` haptic
+ * Liquid Glass Cassette-Case CoverFlow (exact `useplanes.com/r/cover-flow.json` physics):
+ * - Tactile square-ish cassette/jewel-case frame with crisp glass corners + specular sheen.
+ * - Adaptive Liquid Glass surface tuned to look radiant in **Light Mode** (frosted translucent
+ *   white/ice glass + dark crisp text) and sleek in **Dark Mode** (frosted charcoal glass + white text).
+ * - Continuous spring physics (`stiffness = 150`, `dampingRatio = 0.88`), infinite wrap-around
+ *   scrolling (7 visible slots `[-3..+3]`) for locked 90-120 fps.
+ * - Full HD 1080×1080 artwork + single custom trigger sound (`SoundPool`) & sharp `EFFECT_TICK` haptic.
  */
 @Composable
 fun CoverFlowCarousel(
@@ -80,12 +82,11 @@ fun CoverFlowCarousel(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val playDial = rememberCoverFlowShutter()
+    val isLight = MaterialTheme.colorScheme.background.luminance() >= 0.5f
 
-    // Continuous floating-point card position driven by spring physics (exact useplanes model)
     val scrollIndex = remember { Animatable(0f) }
     val centerSlot by remember { derivedStateOf { scrollIndex.value.roundToInt() } }
 
-    // Fire synthesized dial click + sharp haptic every time an album index ticks past center
     LaunchedEffect(scrollIndex) {
         snapshotFlow { scrollIndex.value.roundToInt() }
             .distinctUntilChanged()
@@ -93,16 +94,50 @@ fun CoverFlowCarousel(
             .collect { playDial() }
     }
 
-    val cardWidth = if (cardFraction >= 0.65f) 196.dp else 172.dp
-    val footerHeight = 58.dp
+    // Cassette jewel-case square-ish proportions
+    val cardWidth = if (cardFraction >= 0.65f) 198.dp else 176.dp
+    val footerHeight = 56.dp
     val cardHeight = cardWidth + footerHeight
-    val centerGapPx = with(density) { (if (cardFraction >= 0.65f) 128.dp else 112.dp).toPx() }
+    val centerGapPx = with(density) { (if (cardFraction >= 0.65f) 132.dp else 116.dp).toPx() }
     val stackSpacingPx = with(density) { (if (cardFraction >= 0.65f) 46.dp else 40.dp).toPx() }
     val dragDivisorPx = centerGapPx * 0.85f
     val maxRotationDeg = 46f
 
-    val cardShape = RoundedCornerShape(20.dp)
-    val artShape = RoundedCornerShape(15.dp)
+    // Tight crisp cassette jewel-case corners
+    val cardShape = RoundedCornerShape(10.dp)
+    val artShape = RoundedCornerShape(6.dp)
+
+    // Adaptive Liquid Glass palette (radiant on Light Mode, crisp on Dark Mode)
+    val glassFill = if (isLight) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.82f),
+                Color(0xFFEAF3FC).copy(alpha = 0.68f),
+                Color.White.copy(alpha = 0.78f),
+            ),
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFF4C4C54).copy(alpha = 0.62f),
+                Color(0xFF222228).copy(alpha = 0.76f),
+                Color(0xFF32323A).copy(alpha = 0.68f),
+            ),
+        )
+    }
+    val glassRim = if (isLight) Color.White.copy(alpha = 0.94f) else Color.White.copy(alpha = 0.34f)
+    val glassHairline = if (isLight) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.12f)
+    val titleColor = if (isLight) Color(0xFF111827) else Color.White
+    val subtitleColor = if (isLight) Color(0xFF4B5563) else Color.White.copy(alpha = 0.76f)
+    val sheenBrush = Brush.linearGradient(
+        colors = listOf(
+            Color.White.copy(alpha = if (isLight) 0.48f else 0.22f),
+            Color.Transparent,
+            Color.White.copy(alpha = if (isLight) 0.18f else 0.06f),
+        ),
+        start = Offset.Zero,
+        end = Offset(400f, 400f),
+    )
 
     Column(
         modifier = modifier
@@ -126,7 +161,7 @@ fun CoverFlowCarousel(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(cardHeight + 28.dp)
+                .height(cardHeight + 30.dp)
                 .pointerInput(count) {
                     if (count <= 1) return@pointerInput
                     val velocityTracker = VelocityTracker()
@@ -147,10 +182,7 @@ fun CoverFlowCarousel(
                             scope.launch {
                                 scrollIndex.animateTo(
                                     targetValue = target,
-                                    animationSpec = spring(
-                                        dampingRatio = 0.88f,
-                                        stiffness = 150f,
-                                    ),
+                                    animationSpec = spring(dampingRatio = 0.88f, stiffness = 150f),
                                 )
                             }
                         },
@@ -166,7 +198,6 @@ fun CoverFlowCarousel(
                     )
                 },
         ) {
-            // Render only the 7 visible slots [-3..+3] around centerSlot -> locked 90-120 fps!
             val slots = if (count == 1) listOf(0) else (-3..3).toList()
             slots.forEach { relSlot ->
                 val virtualIndex = centerSlot + relSlot
@@ -175,7 +206,7 @@ fun CoverFlowCarousel(
                 val pos = virtualIndex - scrollIndex.value
                 val absPos = abs(pos)
 
-                // Exact useplanes.com CoverFlow transform math
+                // Exact useplanes.com CoverFlow transforms
                 val rotY = if (absPos < 0.5f) {
                     -pos * (maxRotationDeg * 2f)
                 } else if (pos < 0f) {
@@ -190,14 +221,15 @@ fun CoverFlowCarousel(
                 } else {
                     centerGapPx + (absPos - 1f) * stackSpacingPx
                 }
-                // Perspective Z-depth mapped smoothly to scale (center pops forward!)
                 val depthScale = (1f - (if (absPos > 0.5f) 0.16f + (absPos - 0.5f) * 0.09f else absPos * 0.32f))
                     .coerceIn(0.58f, 1f)
                 val zOrder = 1000f - absPos * 10f
                 val cardAlpha = (1f - ((absPos - 2.1f).coerceAtLeast(0f) * 0.85f)).coerceIn(0f, 1f)
-                val dimOverlay = if (absPos < 0.5f) absPos * 0.28f else (0.28f + (absPos - 0.5f) * 0.12f).coerceIn(0f, 0.48f)
+                val dimOverlay = if (absPos < 0.5f) absPos * (if (isLight) 0.12f else 0.28f) else {
+                    if (isLight) 0.14f + (absPos - 0.5f) * 0.06f else (0.28f + (absPos - 0.5f) * 0.12f)
+                }.coerceIn(0f, if (isLight) 0.26f else 0.48f)
 
-                // visionOS translucent frosted glass card frame + HD artwork + Title/Artist footer
+                // Liquid Glass Cassette Jewel-Case Frame
                 Box(
                     modifier = Modifier
                         .width(cardWidth)
@@ -211,16 +243,15 @@ fun CoverFlowCarousel(
                             scaleY = depthScale
                             alpha = cardAlpha
                         }
-                        .clip(cardShape)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xFF424246).copy(alpha = 0.72f),
-                                    Color(0xFF28282B).copy(alpha = 0.82f),
-                                ),
-                            ),
+                        .shadow(
+                            elevation = if (isLight) 16.dp else 20.dp,
+                            shape = cardShape,
+                            ambientColor = Color.Black.copy(alpha = if (isLight) 0.18f else 0.48f),
+                            spotColor = Color.Black.copy(alpha = if (isLight) 0.20f else 0.48f),
                         )
-                        .border(1.dp, Color.White.copy(alpha = 0.28f), cardShape)
+                        .clip(cardShape)
+                        .background(glassFill)
+                        .border(1.25.dp, glassRim, cardShape)
                         .clickable {
                             if (absPos < 0.35f) {
                                 onItemClick(item)
@@ -241,12 +272,14 @@ fun CoverFlowCarousel(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
+                        // Recessed square artwork well with specular glass highlight sheen
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(1f)
                                 .clip(artShape)
-                                .background(Color.Black),
+                                .background(if (isLight) Color(0xFFE5E7EB) else Color.Black)
+                                .border(0.75.dp, glassHairline, artShape),
                         ) {
                             AsyncImage(
                                 model = hdUrl,
@@ -254,7 +287,15 @@ fun CoverFlowCarousel(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
                             )
+                            // Diagonal jewel-case glass sheen
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(sheenBrush),
+                            )
                         }
+
+                        // Cassette bottom label plate (Title + Artist)
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
@@ -266,8 +307,8 @@ fun CoverFlowCarousel(
                             Text(
                                 text = item.title,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                color = titleColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center,
@@ -276,7 +317,7 @@ fun CoverFlowCarousel(
                                 Text(
                                     text = sub,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.76f),
+                                    color = subtitleColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center,
@@ -285,12 +326,14 @@ fun CoverFlowCarousel(
                         }
                     }
 
-                    // Depth dim overlay on angled side cards so the center card pops
                     if (dimOverlay > 0.01f) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(Color.Black.copy(alpha = dimOverlay)),
+                                .background(
+                                    if (isLight) Color(0xFF94A3B8).copy(alpha = dimOverlay)
+                                    else Color.Black.copy(alpha = dimOverlay),
+                                ),
                         )
                     }
                 }

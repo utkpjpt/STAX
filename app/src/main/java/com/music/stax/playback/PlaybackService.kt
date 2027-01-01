@@ -244,6 +244,9 @@ const val ACTION_TOGGLE_FAVORITE = "com.music.stax.action.TOGGLE_FAVORITE"
 /** Session command used by the media notification's and the 4×1 widget's Shuffle button. */
 const val ACTION_TOGGLE_SHUFFLE = "com.music.stax.action.TOGGLE_SHUFFLE"
 
+/** Session command used by the media notification's and lock screen's Repeat button. */
+const val ACTION_CYCLE_REPEAT = "com.music.stax.action.CYCLE_REPEAT"
+
 /** Session actions exposed to Android Auto for the track that is playing. */
 const val ACTION_START_STATION = "com.music.stax.action.START_STATION"
 /** The car's Listen Together controls: start a party here, or leave the one this phone is in. */
@@ -1094,6 +1097,7 @@ class PlaybackService : MediaLibraryService() {
     private val favoriteCommand = SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY)
     private val autoplayCommand = SessionCommand(ACTION_TOGGLE_AUTOPLAY, Bundle.EMPTY)
     private val shuffleCommand = SessionCommand(ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY)
+    private val repeatCommand = SessionCommand(ACTION_CYCLE_REPEAT, Bundle.EMPTY)
     private val startStationCommand = SessionCommand(ACTION_START_STATION, Bundle.EMPTY)
     private val partyStartCommand = SessionCommand(ACTION_PARTY_START, Bundle.EMPTY)
     private val partyLeaveCommand = SessionCommand(ACTION_PARTY_LEAVE, Bundle.EMPTY)
@@ -1513,6 +1517,7 @@ class PlaybackService : MediaLibraryService() {
             lastRepeatMode = repeatMode
             speakers.onLocalRepeatChanged(repeatMode)
             player?.let { WearBridge.republish(this@PlaybackService, it) }
+            refreshCustomLayouts()
             // Repeat-one makes the "next" track this one again.
             player?.let { activeLoudness().nextMediaId = nextMediaIdOf(it) }
             // Repeat-all loops the queue as it stands; AutoPlay's tracks are the
@@ -2682,7 +2687,23 @@ class PlaybackService : MediaLibraryService() {
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .setDisplayName(getString(if (shuffleEnabled) R.string.shuffle_off else R.string.shuffle_on))
             .build()
-        return listOfNotNull(favorite, shuffle)
+        val repeatMode = player?.repeatMode ?: Player.REPEAT_MODE_OFF
+        val repeatIcon = when (repeatMode) {
+            Player.REPEAT_MODE_ONE -> CommandButton.ICON_REPEAT_ONE
+            Player.REPEAT_MODE_ALL -> CommandButton.ICON_REPEAT_ALL
+            else -> CommandButton.ICON_REPEAT_OFF
+        }
+        val repeatLabel = when (repeatMode) {
+            Player.REPEAT_MODE_ONE -> "Repeat One"
+            Player.REPEAT_MODE_ALL -> "Repeat All"
+            else -> "Repeat Off"
+        }
+        val repeat = CommandButton.Builder(repeatIcon)
+            .setSessionCommand(repeatCommand)
+            .setSlots(CommandButton.SLOT_OVERFLOW)
+            .setDisplayName(repeatLabel)
+            .build()
+        return listOfNotNull(favorite, shuffle, repeat)
     }
 
     /**
@@ -10248,6 +10269,7 @@ class PlaybackService : MediaLibraryService() {
                 .add(clearBoundedContextCommand)
                 .add(autoplayCommand)
                 .add(shuffleCommand)
+                .add(repeatCommand)
                 .add(startStationCommand)
                 .add(partyStartCommand)
                 .add(partyLeaveCommand)
@@ -10322,6 +10344,16 @@ class PlaybackService : MediaLibraryService() {
                 ACTION_CLEAR_BOUNDED_CONTEXT -> clearBoundedContext()
                 ACTION_TOGGLE_AUTOPLAY -> toggleAutoplayFromNotification()
                 ACTION_TOGGLE_SHUFFLE -> toggleShuffleFromSession()
+                ACTION_CYCLE_REPEAT -> {
+                    player?.let { p ->
+                        p.repeatMode = when (p.repeatMode) {
+                            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                            else -> Player.REPEAT_MODE_OFF
+                        }
+                    }
+                    refreshCustomLayouts()
+                }
                 ACTION_START_STATION -> startStationFromSession()
                 ACTION_PARTY_START -> startPartyFromCar()
                 ACTION_PARTY_LEAVE -> leavePartyFromCar()
