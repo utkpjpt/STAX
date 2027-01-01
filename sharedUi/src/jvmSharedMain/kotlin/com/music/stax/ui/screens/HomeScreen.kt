@@ -294,8 +294,9 @@ fun HomeScreen(
                             item(key = "home-coverflow") {
                                 CoverFlowCarousel(
                                     items = coverFlowItems,
+                                    title = "CoverFlow",
                                     onItemClick = { clicked -> onItemClick(clicked, "CoverFlow") },
-                                    modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
+                                    modifier = Modifier.padding(top = 8.dp, bottom = 20.dp),
                                 )
                             }
                         }

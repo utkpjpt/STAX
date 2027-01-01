@@ -9,17 +9,25 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -29,15 +37,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +52,10 @@ import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
 import com.music.stax.data.model.ShelfItem
 import com.music.stax.data.model.artworkAt
+import com.music.stax.ui.player.PlayerSettings
+import com.music.stax.ui.theme.StaxRadii
+import com.music.stax.ui.theme.StaxSpacing
+import com.music.stax.ui.theme.rememberGlassTokens
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -53,13 +63,12 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Liquid Glass Cassette-Case CoverFlow (exact `useplanes.com/r/cover-flow.json` physics):
- * - Tactile square-ish cassette/jewel-case frame with crisp glass corners + specular sheen.
- * - Adaptive Liquid Glass surface tuned to look radiant in **Light Mode** (frosted translucent
- *   white/ice glass + dark crisp text) and sleek in **Dark Mode** (frosted charcoal glass + white text).
- * - Continuous spring physics (`stiffness = 150`, `dampingRatio = 0.88`), infinite wrap-around
- *   scrolling (7 visible slots `[-3..+3]`) for locked 90-120 fps.
- * - Full HD 1080×1080 artwork + single custom trigger sound (`SoundPool`) & sharp `EFFECT_TICK` haptic.
+ * Reconstructed Liquid Glass Cassette CoverFlow grounded in:
+ * - `open-ui` `1650402480` (Retro Music Player iPod Scroll: centered focus, reduced-motion
+ *   flat alternative, accessible next/previous step controls)
+ * - `useplanes.com/r/cover-flow.json` continuous spring physics (`stiffness=150`, `dampingRatio=0.88`)
+ * - Adaptive [rememberGlassTokens] for radiant Light Mode & sleek Dark Mode glass frames
+ * - Silent `EFFECT_TICK` detent haptic (zero audio playback)
  */
 @Composable
 fun CoverFlowCarousel(
@@ -81,8 +90,9 @@ fun CoverFlowCarousel(
     val count = covers.size
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val playDial = rememberCoverFlowShutter()
-    val isLight = MaterialTheme.colorScheme.background.luminance() >= 0.5f
+    val triggerHaptic = rememberCoverFlowShutter()
+    val glass = rememberGlassTokens()
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsState()
 
     val scrollIndex = remember { Animatable(0f) }
     val centerSlot by remember { derivedStateOf { scrollIndex.value.roundToInt() } }
@@ -91,77 +101,88 @@ fun CoverFlowCarousel(
         snapshotFlow { scrollIndex.value.roundToInt() }
             .distinctUntilChanged()
             .drop(1)
-            .collect { playDial() }
+            .collect { triggerHaptic() }
     }
 
-    // Cassette jewel-case square-ish proportions
-    val cardWidth = if (cardFraction >= 0.65f) 198.dp else 176.dp
+    val stepBy: (Int) -> Unit = { delta ->
+        if (count > 1) {
+            scope.launch {
+                scrollIndex.animateTo(
+                    targetValue = (scrollIndex.value.roundToInt() + delta).toFloat(),
+                    animationSpec = spring(dampingRatio = 0.88f, stiffness = 150f),
+                )
+            }
+        }
+    }
+
+    val cardWidth = if (cardFraction >= 0.65f) 198.dp else 174.dp
     val footerHeight = 56.dp
     val cardHeight = cardWidth + footerHeight
     val centerGapPx = with(density) { (if (cardFraction >= 0.65f) 132.dp else 116.dp).toPx() }
     val stackSpacingPx = with(density) { (if (cardFraction >= 0.65f) 46.dp else 40.dp).toPx() }
     val dragDivisorPx = centerGapPx * 0.85f
-    val maxRotationDeg = 46f
-
-    // Tight crisp cassette jewel-case corners
-    val cardShape = RoundedCornerShape(10.dp)
-    val artShape = RoundedCornerShape(6.dp)
-
-    // Adaptive Liquid Glass palette (radiant on Light Mode, crisp on Dark Mode)
-    val glassFill = if (isLight) {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.82f),
-                Color(0xFFEAF3FC).copy(alpha = 0.68f),
-                Color.White.copy(alpha = 0.78f),
-            ),
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color(0xFF4C4C54).copy(alpha = 0.62f),
-                Color(0xFF222228).copy(alpha = 0.76f),
-                Color(0xFF32323A).copy(alpha = 0.68f),
-            ),
-        )
-    }
-    val glassRim = if (isLight) Color.White.copy(alpha = 0.94f) else Color.White.copy(alpha = 0.34f)
-    val glassHairline = if (isLight) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.12f)
-    val titleColor = if (isLight) Color(0xFF111827) else Color.White
-    val subtitleColor = if (isLight) Color(0xFF4B5563) else Color.White.copy(alpha = 0.76f)
-    val sheenBrush = Brush.linearGradient(
-        colors = listOf(
-            Color.White.copy(alpha = if (isLight) 0.48f else 0.22f),
-            Color.Transparent,
-            Color.White.copy(alpha = if (isLight) 0.18f else 0.06f),
-        ),
-        start = Offset.Zero,
-        end = Offset(400f, 400f),
-    )
+    val maxRotationDeg = if (reduceMotion) 0f else 46f
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = StaxSpacing.Sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // Section header with accessible Previous / Next step buttons (open-ui 1650402480 check)
         if (!title.isNullOrBlank()) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
-            )
+                    .padding(start = StaxSpacing.Xl, end = StaxSpacing.Sm, bottom = StaxSpacing.Sm),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (count > 1) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        IconButton(
+                            onClick = { stepBy(-1) },
+                            modifier = Modifier
+                                .size(StaxSpacing.TouchTarget)
+                                .clip(CircleShape),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronLeft,
+                                contentDescription = "Previous album",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(
+                            onClick = { stepBy(1) },
+                            modifier = Modifier
+                                .size(StaxSpacing.TouchTarget)
+                                .clip(CircleShape),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = "Next album",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(cardHeight + 30.dp)
+                .height(cardHeight + 28.dp)
                 .pointerInput(count) {
                     if (count <= 1) return@pointerInput
                     val velocityTracker = VelocityTracker()
@@ -206,8 +227,7 @@ fun CoverFlowCarousel(
                 val pos = virtualIndex - scrollIndex.value
                 val absPos = abs(pos)
 
-                // Exact useplanes.com CoverFlow transforms
-                val rotY = if (absPos < 0.5f) {
+                val rotY = if (reduceMotion) 0f else if (absPos < 0.5f) {
                     -pos * (maxRotationDeg * 2f)
                 } else if (pos < 0f) {
                     maxRotationDeg
@@ -221,15 +241,22 @@ fun CoverFlowCarousel(
                 } else {
                     centerGapPx + (absPos - 1f) * stackSpacingPx
                 }
-                val depthScale = (1f - (if (absPos > 0.5f) 0.16f + (absPos - 0.5f) * 0.09f else absPos * 0.32f))
-                    .coerceIn(0.58f, 1f)
+                val depthScale = if (reduceMotion) {
+                    1f
+                } else {
+                    (1f - (if (absPos > 0.5f) 0.16f + (absPos - 0.5f) * 0.09f else absPos * 0.32f))
+                        .coerceIn(0.58f, 1f)
+                }
                 val zOrder = 1000f - absPos * 10f
                 val cardAlpha = (1f - ((absPos - 2.1f).coerceAtLeast(0f) * 0.85f)).coerceIn(0f, 1f)
-                val dimOverlay = if (absPos < 0.5f) absPos * (if (isLight) 0.12f else 0.28f) else {
-                    if (isLight) 0.14f + (absPos - 0.5f) * 0.06f else (0.28f + (absPos - 0.5f) * 0.12f)
-                }.coerceIn(0f, if (isLight) 0.26f else 0.48f)
+                val dimOverlay = if (absPos < 0.5f) {
+                    absPos * (if (glass.isLight) 0.10f else 0.28f)
+                } else {
+                    (if (glass.isLight) 0.12f + (absPos - 0.5f) * 0.06f else 0.28f + (absPos - 0.5f) * 0.12f)
+                        .coerceIn(0f, if (glass.isLight) 0.24f else 0.48f)
+                }
 
-                // Liquid Glass Cassette Jewel-Case Frame
+                // Liquid Glass Cassette Jewel-Case Card
                 Box(
                     modifier = Modifier
                         .width(cardWidth)
@@ -244,14 +271,15 @@ fun CoverFlowCarousel(
                             alpha = cardAlpha
                         }
                         .shadow(
-                            elevation = if (isLight) 16.dp else 20.dp,
-                            shape = cardShape,
-                            ambientColor = Color.Black.copy(alpha = if (isLight) 0.18f else 0.48f),
-                            spotColor = Color.Black.copy(alpha = if (isLight) 0.20f else 0.48f),
+                            elevation = if (glass.isLight) 16.dp else 20.dp,
+                            shape = StaxRadii.CassetteShape,
+                            ambientColor = glass.shadowAmbient,
+                            spotColor = glass.shadowSpot,
                         )
-                        .clip(cardShape)
-                        .background(glassFill)
-                        .border(1.25.dp, glassRim, cardShape)
+                        .clip(StaxRadii.CassetteShape)
+                        .background(glass.fill)
+                        .border(1.25.dp, glass.rim, StaxRadii.CassetteShape)
+                        .semantics { contentDescription = "${item.title}, ${item.subtitle}" }
                         .clickable {
                             if (absPos < 0.35f) {
                                 onItemClick(item)
@@ -272,30 +300,27 @@ fun CoverFlowCarousel(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        // Recessed square artwork well with specular glass highlight sheen
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(1f)
-                                .clip(artShape)
-                                .background(if (isLight) Color(0xFFE5E7EB) else Color.Black)
-                                .border(0.75.dp, glassHairline, artShape),
+                                .clip(StaxRadii.ArtInnerShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .border(0.75.dp, glass.hairline, StaxRadii.ArtInnerShape),
                         ) {
                             AsyncImage(
                                 model = hdUrl,
-                                contentDescription = item.title,
+                                contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
                             )
-                            // Diagonal jewel-case glass sheen
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(sheenBrush),
+                                    .background(glass.sheen),
                             )
                         }
 
-                        // Cassette bottom label plate (Title + Artist)
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
@@ -308,7 +333,7 @@ fun CoverFlowCarousel(
                                 text = item.title,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = titleColor,
+                                color = glass.primaryText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center,
@@ -317,7 +342,7 @@ fun CoverFlowCarousel(
                                 Text(
                                     text = sub,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = subtitleColor,
+                                    color = glass.secondaryText,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center,
@@ -330,10 +355,7 @@ fun CoverFlowCarousel(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(
-                                    if (isLight) Color(0xFF94A3B8).copy(alpha = dimOverlay)
-                                    else Color.Black.copy(alpha = dimOverlay),
-                                ),
+                                .background(glass.depthDim.copy(alpha = dimOverlay)),
                         )
                     }
                 }
