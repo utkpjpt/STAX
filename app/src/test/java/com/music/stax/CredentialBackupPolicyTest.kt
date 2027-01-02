@@ -11,13 +11,13 @@ class CredentialBackupPolicyTest {
 
     /** Every credential or Keystore-bound store, and the party identity. */
     private val excluded = listOf(
-        "stax_tester.xml",
-        "stax_tester_secure.xml",
-        "stax_addon_auth.xml",
-        "stax_addon_auth_secure.xml",
-        "stax_listen_together.xml",
-        "stax_party_secret.xml",
-        "stax_party_secret_plain.xml",
+        "bitchord_tester.xml",
+        "bitchord_tester_secure.xml",
+        "bitchord_addon_auth.xml",
+        "bitchord_addon_auth_secure.xml",
+        "bitchord_listen_together.xml",
+        "bitchord_party_secret.xml",
+        "bitchord_party_secret_plain.xml",
     )
 
     @Test
@@ -39,7 +39,7 @@ class CredentialBackupPolicyTest {
         // back up — excluding it would cost every user their settings on a
         // device transfer.
         listOf("backup_rules.xml", "data_extraction_rules.xml").forEach { file ->
-            assertFalse("stax_settings.xml must stay in $file", rules(file).contains("stax_settings.xml"))
+            assertFalse("bitchord_settings.xml must stay in $file", rules(file).contains("bitchord_settings.xml"))
         }
     }
 }

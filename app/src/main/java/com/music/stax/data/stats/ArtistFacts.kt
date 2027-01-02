@@ -355,11 +355,11 @@ object ArtistFacts {
         val cardAt: Long = 0L,
     )
 
-    private const val TAG = "StaxArtists"
+    private const val TAG = "BitChordArtists"
     private const val FILE_NAME = "artist_facts.json"
     /** MusicBrainz asks for an application name, version and a way to reach its author. */
     private const val USER_AGENT =
-        "Stax/${BuildConfig.VERSION_NAME} ( https://github.com/kushagrasinghx/Stax )"
+        "STAX/${BuildConfig.VERSION_NAME} ( https://github.com/utkpjpt/STAX )"
     private const val SEARCH_LIMIT = 5
     private const val MAX_NAME_LENGTH = 120
     private const val MAX_GENRES_PER_ARTIST = 2

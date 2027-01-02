@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Stax</string>
+    <string name="app_name">STAX</string>
     <string name="playback_channel_name">Now playing</string>
     <string name="download_channel_name">Downloads</string>
     <string name="download_channel_description">Songs being saved to your Music folder</string>
@@ -45,8 +45,6 @@
     <string name="new_playlist">New playlist</string>
     <string name="saved_to_youtube_music">Saved to YouTube Music</string>
     <string name="sign_in">Sign in</string>
-    <string name="sign_in_with_token">Sign in with Google Token</string>
-    <string name="sign_in_with_token_subtitle">Paste InnerTube cookie or Melora token block</string>
     <string name="sign_out">Sign out</string>
     <string name="signed_in">Signed in</string>
     <string name="not_signed_in">Not signed in</string>
@@ -57,7 +55,7 @@
     <string name="automix_overview">Automix overview</string>
     <string name="auto_liked">Liked songs</string>
     <string name="auto_login_title">Sign in to YouTube on your phone</string>
-    <string name="auto_login_subtitle">Open Stax on your phone to sign in</string>
+    <string name="auto_login_subtitle">Open STAX on your phone to sign in</string>
     <string name="auto_empty_recents_title">No recent songs</string>
     <string name="auto_empty_recents_subtitle">Songs you play will appear here</string>
     <string name="auto_empty_playlists_title">No playlists available</string>
@@ -156,10 +154,10 @@
     <string name="dolby_atmos_open_failed">Couldn’t open Dolby Atmos settings</string>
     <string name="update_available">Update available: v%1$s</string>
     <string name="software_update">Software Update</string>
-    <string name="update_available_body">stax %1$s is available to download.</string>
-    <string name="update_downloading_body">Downloading stax %1$s…</string>
-    <string name="update_ready_body">stax %1$s is ready to install.</string>
-    <string name="update_failed_body">Couldn’t download stax %1$s.</string>
+    <string name="update_available_body">STAX %1$s is available to download.</string>
+    <string name="update_downloading_body">Downloading STAX %1$s…</string>
+    <string name="update_ready_body">STAX %1$s is ready to install.</string>
+    <string name="update_failed_body">Couldn’t download STAX %1$s.</string>
     <string name="download_now">Download Now</string>
     <string name="install_now">Install Now</string>
     <string name="later">Later</string>
@@ -177,7 +175,7 @@
     <string name="personalized_recommendations">Get personalized recommendations for you</string>
     <string name="play_next">Play next</string>
     <string name="queue">Queue</string>
-    <string name="source_unrecognised">Stax could not tell what that link is</string>
+    <string name="source_unrecognised">STAX could not tell what that link is</string>
     <string name="source_already_added">Already added as %1$s</string>
     <string name="source_setup_required">Tap to finish setting up</string>
     <string name="source_skipped_by_quality">Not used on %1$s · quality is set to %2$s</string>
@@ -194,7 +192,7 @@
     <string name="widget_previous">Previous</string>
     <string name="widget_artwork">Album art</string>
     <string name="widget_nothing_played">Nothing played yet</string>
-    <string name="widget_open_stax">Open Stax</string>
+    <string name="widget_open_bitchord">Open STAX</string>
     <string name="widget_preview_title">Song title</string>
     <string name="widget_preview_artist">Artist</string>
     <string name="widget_pill_label">Now playing 4×1</string>
@@ -229,10 +227,10 @@
     <string name="cancel_all">Cancel all</string>
     <string name="language">Language</string>
     <string name="app_language">App language</string>
-    <string name="app_language_description">Choose the language used by Stax.</string>
+    <string name="app_language_description">Choose the language used by STAX.</string>
     <!-- Hidden tester-code field: tap the App language title 10 times. Not translated: testers only. -->
     <string name="tester_code_title" translatable="false">Tester code</string>
-    <string name="tester_code_message" translatable="false">For Stax testers. Lets addon verification work on this phone with an unlocked bootloader.</string>
+    <string name="tester_code_message" translatable="false">For STAX testers. Lets addon verification work on this phone with an unlocked bootloader.</string>
     <string name="tester_code_message_saved" translatable="false">A tester code is saved on this phone. Enter a new one to replace it, or remove it.</string>
     <string name="tester_code_placeholder" translatable="false">XXXXX-XXXXX-XXXXX-XXXXX-XXXXX</string>
     <string name="tester_code_saved" translatable="false">Tester code saved</string>
@@ -255,6 +253,7 @@
     <string name="turkish">Turkish</string>
     <string name="thai">Thai</string>
     <string name="korean">Korean</string>
+    <string name="persian">Persian</string>
     <string name="show_all">Show all</string>
     <string name="grid_view">Grid</string>
     <string name="list_view">List</string>
@@ -280,6 +279,8 @@
     <string name="automix_mini_art_transition_subtitle">Shows artwork transitions in the mini-player during AutoMix.</string>
     <string name="automix_performance">Automix performance</string>
     <string name="automix_performance_subtitle">Sets how much CPU background analysis may use</string>
+    <string name="automix_same_album">Mix album tracks</string>
+    <string name="automix_same_album_subtitle">Blend songs in a row from the same album too, instead of playing them gapless</string>
     <string name="automix_performance_warning">Higher performance analyses tracks faster, but can use more battery and make the phone warmer.</string>
     <string name="automix_mode_efficient">Efficient</string>
     <string name="automix_mode_efficient_subtitle">1 thread · lowest heat and battery use · analysis may take longer</string>
@@ -292,6 +293,8 @@
     <string name="skip_silence">Skip silence</string>
     <string name="skip_silence_subtitle">Trim gaps longer than a second</string>
     <string name="skip_silence_float_subtitle">Unavailable on 32-bit float output</string>
+    <string name="smart_track_buffering">Smart track buffering</string>
+    <string name="smart_track_buffering_subtitle">Stores the full track temporarily to prevent playback interruptions. Uses extra storage and data</string>
     <string name="content_preferences">Content Preferences</string>
     <string name="hide_recents">Hide Recents</string>
     <string name="hide_home_videos">Hide videos from Home</string>
@@ -312,7 +315,7 @@
     <string name="smart_version_alignment_subtitle">Analyze audio waveforms to match the exact corresponding playback moment</string>
     <string name="equalizer">Equalizer</string>
     <string name="equalizer_subtitle">Tone, seven bands and balance</string>
-    <string name="equalizer_footer">Shapes the sound inside Stax, before it reaches the system.</string>
+    <string name="equalizer_footer">Shapes the sound inside STAX, before it reaches the system.</string>
     <string name="equalizer_dynamic">Dynamic</string>
     <string name="equalizer_manual">Manual</string>
     <string name="equalizer_tone">Tone</string>
@@ -335,7 +338,7 @@
     <string name="equalizer_bitstream_footer">The equaliser works on decoded audio. This track is passed through as a bitstream for your device to decode, so there are no samples here to filter.</string>
     <string name="system_equalizer">System equalizer</string>
     <string name="system_equalizer_subtitle">Your device\'s own panel</string>
-    <string name="system_equalizer_footer">Runs after Stax\'s, on the whole audio session. Using both applies both.</string>
+    <string name="system_equalizer_footer">Runs after STAX\'s, on the whole audio session. Using both applies both.</string>
     <string name="eq_preset_flat">Flat</string>
     <string name="eq_preset_acoustic">Acoustic</string>
     <string name="eq_preset_bass_boost">Bass boost</string>
@@ -384,15 +387,6 @@
     <string name="app_icon_pixel_neon_cyan" translatable="false">Pixel Neon Cyan</string>
     <string name="app_icon_pixel_neon_violet" translatable="false">Pixel Neon Violet</string>
     <string name="theme">Theme</string>
-    <string name="dynamic_theme">Dynamic theme</string>
-    <string name="dynamic_theme_subtitle">Adapts app colors to the playing album cover</string>
-    <string name="dynamic_theme_expressive">Expressive palette</string>
-    <string name="dynamic_theme_expressive_subtitle">Richer saturation and tinted surfaces from album art</string>
-    <string name="updates">Updates</string>
-    <string name="check_for_updates">Check for updates</string>
-    <string name="checking_for_updates">Checking GitHub releases…</string>
-    <string name="up_to_date">Up to date</string>
-    <string name="made_for_mahi">MADE FOR MAHI</string>
     <string name="font">Font</string>
     <string name="font_default">Default</string>
     <string name="font_legacy">Legacy</string>
@@ -400,10 +394,6 @@
     <string name="font_legacy_subtitle">SF Pro Display · Original heavy weights</string>
     <string name="font_footer">Legacy brings back the heavier, tighter type the app used before it was matched to Apple Music.</string>
     <string name="reduce_animation">Reduce animation</string>
-    <string name="force_90hz_fixed">Force 90Hz (Fixed)</string>
-    <string name="force_90hz_fixed_subtitle">Locks display refresh rate to 90Hz for smooth scrolling</string>
-    <string name="disable_120hz">120Hz Off</string>
-    <string name="disable_120hz_subtitle">Caps display refresh rate at 60Hz to save battery</string>
     <string name="reduce_animation_subtitle">Freezes the main player\'s gradient instead of drifting</string>
     <string name="reduce_dynamic_blur">Reduce dynamic blur</string>
     <string name="reduce_dynamic_blur_subtitle">Swaps frosted glass for solid fills across the app</string>
@@ -423,6 +413,28 @@
     <string name="player_theme_simple_subtitle">A soft blur of the cover behind the whole player</string>
     <string name="player_theme_legacy_subtitle">Brings back the drifting colour blobs behind the player from v1.5</string>
     <string name="animated_cover_art">Animated cover art</string>
+    <string name="lock_screen_player">Lock screen player</string>
+    <string name="lock_screen_player_subtitle">Shows the song full screen over the lock screen while music plays. Swipe up to unlock</string>
+    <string name="lock_screen_player_permission">Allow access</string>
+    <string name="lock_screen_player_permission_subtitle">Needs \"Display over other apps\" to appear when the screen turns off</string>
+    <string name="lock_screen_flashlight">Flashlight</string>
+    <string name="lock_screen_open_app">Open STAX</string>
+    <string name="lock_screen">Lock Screen</string>
+    <string name="lock_screen_footer">The player stands over your phone\'s own lock screen rather than replacing it, so your PIN, pattern and fingerprint still guard the phone. Swipe up or press Back to reach it.</string>
+    <string name="lock_screen_when_paused">Show while paused</string>
+    <string name="lock_screen_when_paused_subtitle">Also appears when a song is paused, not only while music plays</string>
+    <string name="lock_screen_clock">Clock</string>
+    <string name="lock_screen_clock_subtitle">A compact line beside the date, or the large clock above the artwork</string>
+    <string name="lock_screen_clock_compact">Compact</string>
+    <string name="lock_screen_clock_large">Large</string>
+    <string name="lock_screen_animated_artwork">Animated artwork</string>
+    <string name="lock_screen_animated_artwork_subtitle">Plays Canvas and motion covers on the lock screen. Spotify Canvas fills the screen</string>
+    <string name="lock_screen_tall_artwork">Tall artwork</string>
+    <string name="lock_screen_tall_artwork_subtitle">Crops still covers to a tall 3:4 frame instead of a square</string>
+    <string name="lock_screen_quick_actions">Flashlight and STAX buttons</string>
+    <string name="lock_screen_quick_actions_subtitle">The two round buttons under the player: the flashlight, and one that unlocks into the app</string>
+    <string name="lock_screen_keep_awake">Keep screen awake</string>
+    <string name="lock_screen_keep_awake_subtitle">Stops the screen timing out while the player shows. Uses more battery</string>
     <string name="disable_artist_video">Disable artist\'s looping video</string>
     <string name="disable_artist_video_subtitle">Shows a still photo instead of the looping video on artist pages and Home top picks</string>
     <string name="artist_signatures">Artist signatures</string>
@@ -465,6 +477,7 @@
     <string name="light">Light</string>
     <string name="dark">Dark</string>
     <string name="full_screen_cover_art_subtitle">Runs the cover to the edges of the player instead of a square sleeve</string>
+    <string name="portrait_cover_art">4:3 cover art</string>
     <string name="full_screen_detail_cover">Full-screen album/playlist cover</string>
     <string name="full_screen_detail_cover_subtitle">Runs album and playlist covers to the edges of the page instead of a framed sleeve</string>
     <string name="show_total_duration">Show total duration</string>
@@ -481,10 +494,10 @@
     <string name="beta">Beta</string>
     <string name="refresh_rate">Refresh rate</string>
     <string name="high_performance_before_enabling">Before enabling</string>
-    <string name="high_performance_battery_warning">First set Stax\'s battery usage to Unrestricted. Higher refresh rates use more battery, CPU and GPU, and may warm your device.</string>
+    <string name="high_performance_battery_warning">First set STAX\'s battery usage to Unrestricted. Higher refresh rates use more battery, CPU and GPU, and may warm your device.</string>
     <string name="open_battery_settings">Open battery settings</string>
     <string name="enable_high_performance_title">Enable high performance mode?</string>
-    <string name="enable_high_performance_confirmation">Enable only if Stax\'s battery use is set to Unrestricted. Android can still limit the refresh rate when the device is hot or low on power.</string>
+    <string name="enable_high_performance_confirmation">Enable only if STAX\'s battery use is set to Unrestricted. Android can still limit the refresh rate when the device is hot or low on power.</string>
     <string name="enable">Enable</string>
     <string name="not_yet">Not yet</string>
     <string name="activity">Activity</string>
@@ -495,7 +508,7 @@
     <string name="activity_playing">Playing</string>
     <string name="activity_watching">Watching</string>
     <string name="add_addon">Add an addon</string>
-    <string name="add_addon_detail">Point Stax at an addon server you host or were given a link to</string>
+    <string name="add_addon_detail">Point STAX at an addon server you host or were given a link to</string>
     <string name="add_to_queue">Add to queue</string>
     <string name="after_this_song">After this song</string>
     <string name="always_on">Always on</string>
@@ -527,7 +540,7 @@
     <string name="discord_presence_footer">The card updates when the track, position or playback state changes. It clears when playback stops.</string>
     <string name="discord_show_audio_quality">Show audio quality</string>
     <string name="discord_show_audio_quality_subtitle">Hi-Res, lossless and Dolby specs on the presence card</string>
-    <string name="discord_sign_in_footer">Signing in opens Discord\'s login page. Nothing is typed into Stax.</string>
+    <string name="discord_sign_in_footer">Signing in opens Discord\'s login page. Nothing is typed into STAX.</string>
     <string name="discord_token">Discord token</string>
     <string name="discord_token_description">Paste your Discord account token. It stays encrypted on this device and is sent only to Discord.</string>
     <string name="discord_token_rejected">Discord rejected that token.</string>
@@ -588,6 +601,7 @@
     <string name="wifi">Wi-Fi</string>
     <string name="mobile_data">Mobile data</string>
     <string name="couldnt_load_tracks">Could not load these tracks</string>
+    <string name="christmas_playlist">Christmas Hits</string>
     <string name="wifi_only_download_refusal">Downloads are limited to Wi-Fi. Turn that off in Settings to use mobile data.</string>
     <string name="pinned_playlist_limit">Only %1$d playlists can be pinned</string>
     <string name="downloaded_playlist">Downloaded playlist</string>
@@ -600,7 +614,7 @@
     <string name="shared_link">Shared link</string>
     <string name="opened_file">Opened file</string>
     <string name="radio_started">%1$s radio started</string>
-    <string name="saved_to_stax_folder">Saved to Music/Stax</string>
+    <string name="saved_to_bitchord_folder">Saved to Music/STAX</string>
     <string name="nothing_downloading">Nothing downloading</string>
     <string name="nothing_to_explore">Nothing to explore right now</string>
     <string name="no_youtube_music_results">No results from YouTube Music</string>
@@ -683,7 +697,7 @@
     <string name="integrate_spotify_canvas">Set up Spotify Canvas</string>
     <string name="lastfm_login">Last.fm login</string>
     <string name="lastfm_login_description">Sign in with your Last.fm account to enable scrobbling.</string>
-    <string name="lastfm_waiting_for_approval">Allow Stax on the Last.fm page, then come back here. This finishes on its own.</string>
+    <string name="lastfm_waiting_for_approval">Allow STAX on the Last.fm page, then come back here. This finishes on its own.</string>
     <string name="lastfm_continue_in_browser">Continue to Last.fm</string>
     <string name="lastfm_open_again">Open Last.fm again</string>
     <string name="lastfm_sign_in_expired">That sign-in expired. Tap Continue to Last.fm to try again.</string>
@@ -701,7 +715,7 @@
     <string name="max_delay_subtitle">Maximum scrobble delay in seconds</string>
     <string name="min_song_duration">Minimum song duration</string>
     <string name="min_song_duration_subtitle">Shorter songs will not scrobble</string>
-    <string name="addon_url_description">Paste the addon’s URL — either its root or its manifest.json. Stax reads what it can search and stream, then asks it for tracks over plain HTTP.</string>
+    <string name="addon_url_description">Paste the addon’s URL — either its root or its manifest.json. STAX reads what it can search and stream, then asks it for tracks over plain HTTP.</string>
     <string name="monthly_listeners">%1$s monthly listeners</string>
     <string name="name">Name</string>
     <string name="no_playlists_yet">No playlists yet. Use the row above to create one.</string>
@@ -768,7 +782,7 @@
     <string name="sleep_timer_fade_out">Fade out before pausing</string>
     <string name="sleep_timer_fade_out_subtitle">Gradually lowers volume over the last 30 seconds</string>
     <string name="sources_no_lossless">No enabled source can provide lossless audio. Add an addon to play lossless files without transcoding.</string>
-    <string name="sources_order_footer">If a source does not have a track or cannot be reached, Stax tries the next one. Sources above YouTube can replace its recording when they return a better version.</string>
+    <string name="sources_order_footer">If a source does not have a track or cannot be reached, STAX tries the next one. Sources above YouTube can replace its recording when they return a better version.</string>
     <string name="sources_order_header">Sources, tried in this order</string>
     <string name="sources_quality_capped">This connection is set below High quality, so streams are transcoded to fit that limit. Downloads are unaffected.</string>
     <string name="jiosaavn_mismatch_warning">May match the wrong version of a song. Enable at your own risk.</string>
@@ -816,7 +830,7 @@
     <string name="biggest_day_note">Your biggest day was %1$s with %2$s of listening.</string>
     <string name="close_replay">Close Replay</string>
     <string name="couldnt_draw_picture">Could not create the picture</string>
-    <string name="default_replay_holder">Stax listener</string>
+    <string name="default_replay_holder">STAX listener</string>
     <string name="different_albums">Different albums</string>
     <string name="genres_pending">Genres will appear as your listening history grows</string>
     <string name="hour_am">%1$d AM</string>
@@ -834,7 +848,7 @@
     <string name="lyrics_share_gradient">Gradient</string>
     <string name="lyrics_share_apple_canvas" translatable="false">Apple</string>
     <string name="lyrics_share_spotify_canvas" translatable="false">Spotify</string>
-    <string name="lyrics_share_show_logo">Show Stax logo</string>
+    <string name="lyrics_share_show_logo">Show STAX logo</string>
     <string name="listening_shape">Your listening pattern</string>
     <string name="member_since">Member since</string>
     <string name="member_since_value">Member since %1$s</string>
@@ -856,7 +870,7 @@
     <string name="replay_artist_focus">One artist</string>
     <string name="replay_artist_start">All month, </string>
     <string name="replay_artist_start_week">This week, </string>
-    <string name="replay_empty_description">Listen a little more and Stax will turn your history into a Replay.</string>
+    <string name="replay_empty_description">Listen a little more and STAX will turn your history into a Replay.</string>
     <string name="replay_genre_end"> shaped your sound.</string>
     <string name="replay_genre_focus">Your genres</string>
     <string name="replay_genre_start">Together, </string>
@@ -929,7 +943,7 @@
     <string name="webdav_subtitle">Music on your server</string>
     <string name="webdav_not_configured">Connect a server under Sources</string>
     <string name="webdav_empty">No audio files found on the WebDAV server. Check the URL in Settings.</string>
-    <string name="webdav_description">Point Stax at a WebDAV music folder — your Nextcloud Music directory or any server speaking WebDAV.</string>
+    <string name="webdav_description">Point STAX at a WebDAV music folder — your Nextcloud Music directory or any server speaking WebDAV.</string>
     <string name="webdav_server_url">Server URL</string>
     <string name="webdav_server_url_hint">https://cloud.example.com/remote.php/dav/files/user/Music</string>
     <string name="webdav_disconnect">Disconnect</string>
@@ -946,7 +960,7 @@
     <string name="smb_subtitle">Music on a file share</string>
     <string name="smb_not_configured">Connect a share under Sources</string>
     <string name="smb_empty">No audio files found on the SMB share. Check the server in Sources.</string>
-    <string name="smb_description">Point Stax at a shared music folder — a NAS or Windows share speaking SMB.</string>
+    <string name="smb_description">Point STAX at a shared music folder — a NAS or Windows share speaking SMB.</string>
     <string name="smb_server_hint">nas.local or 192.168.1.10:4445</string>
     <string name="smb_share_hint">Share name, e.g. Music</string>
     <string name="smb_folder_hint">Folder inside the share, e.g. media/music (optional)</string>
@@ -983,6 +997,13 @@
     <string name="karaoke_setting">Karaoke</string>
     <string name="karaoke_setting_subtitle">A mic in the lyrics turns the vocals, drums, bass and instruments up or down</string>
     <string name="karaoke_setting_unsupported">This phone isn\'t fast enough to run Karaoke</string>
+    <string name="karaoke_setting_vocals_only">A mic in the lyrics turns the vocals up or down. Drums, bass and instruments need a faster phone</string>
+    <string name="karaoke_reason_low_ram">Android marks this phone as low on memory</string>
+    <string name="karaoke_reason_memory">Memory: %1$s GB (needs %2$d GB)</string>
+    <string name="karaoke_reason_cores">CPU cores: %1$d (needs %2$d)</string>
+    <string name="karaoke_reason_32bit">32-bit only (needs 64-bit)</string>
+    <string name="karaoke_reason_too_slow">Speed: %1$s× playback on %2$d threads (needs %3$s×)</string>
+    <string name="karaoke_reason_too_slow_untimed">Too slow to keep up with playback</string>
     <string name="karaoke_enable_title">Turn on Karaoke?</string>
     <string name="karaoke_enable_warning">Automix stops while Karaoke is on. Karaoke separates each song on your phone as it plays, so your phone may get hot, and it may not work on mid-range or budget phones.</string>
     <string name="karaoke_enable">Turn on</string>
@@ -1010,7 +1031,7 @@
     </plurals>
     <string name="no_local_albums">Nothing here belongs to an album or playlist yet. Download a complete album or playlist and it will appear here.</string>
     <string name="play_your_replay">Play your Replay</string>
-    <string name="counted_on_device_with_stax">Counted on this device with Stax</string>
+    <string name="counted_on_device_with_bitchord">Counted on this device with STAX</string>
     <string name="this_month">This month</string>
     <string name="replay_this_week">This week</string>
     <string name="replay_period_weekly">Weekly</string>
@@ -1083,7 +1104,7 @@
     <string name="listen_together_code">Party code</string>
     <string name="listen_together_code_footer">Read it out or send it. O and I aren’t used, so an “oh” is always a zero.</string>
     <string name="copy_code">Copy code</string>
-    <string name="listen_together_share_text">Listen with me on Stax — party code %1$s</string>
+    <string name="listen_together_share_text">Listen with me on STAX — party code %1$s</string>
     <string name="listen_together_now_playing">Now playing</string>
     <string name="listen_together_nothing_playing">Nothing playing yet</string>
     <string name="listen_together_listening">Listening · %1$d of %2$d</string>
@@ -1112,14 +1133,9 @@
     <string name="listen_together_host_only_subtitle">Everyone else listens along and can pause on their own device</string>
     <string name="listen_together_host_only_notice">Only the host can control the music</string>
     <string name="listen_together_leave">Leave the party</string>
-    <string name="collab_playlist_header">Collaborative Playlist</string>
-    <string name="collab_playlist_live">Live collaborative playlist</string>
-    <string name="collab_playlist_live_subtitle">Syncs tracks added by you and friends in real time to your Library</string>
-    <string name="collab_playlist_save_snapshot">Save playlist snapshot</string>
-    <string name="collab_playlist_footer">Anyone in this room can add or reorder songs; changes sync automatically to your Library.</string>
     <string name="auto_party_leave_confirm">Tap again to leave</string>
     <string name="auto_local_permission_title">Allow access to music on your phone</string>
-    <string name="auto_local_permission_subtitle">Open Stax on your phone to allow it</string>
+    <string name="auto_local_permission_subtitle">Open STAX on your phone to allow it</string>
     <string name="auto_party_ended">The party has ended</string>
     <string name="listen_together_leave_subtitle">The others carry on listening</string>
     <string name="listen_together_reconnecting">Reconnecting…</string>
@@ -1129,7 +1145,7 @@
     <string name="listen_together_custom_server_dialog_message">This party is hosted on an external server:\n\n%1$s\n\nDo you want to switch your party server and join party %2$s?</string>
     <string name="listen_together_custom_server_switch_and_join">Switch &amp; Join</string>
     <string name="listen_together_official_server_dialog_title">Switch to official server?</string>
-    <string name="listen_together_official_server_dialog_message">This party is hosted on the official Stax server.\n\nDo you want to switch back to the official server and join party %1$s?</string>
+    <string name="listen_together_official_server_dialog_message">This party is hosted on the official STAX server.\n\nDo you want to switch back to the official server and join party %1$s?</string>
     <string name="listen_together_switch_failed_stayed_in_party">Couldn’t join party: %1$s. Remaining in party %2$s.</string>
     <string name="listen_together_switch_failed">Couldn’t join party: %1$s.</string>
     <string name="listen_together_ping">%1$d ms</string>
@@ -1172,8 +1188,8 @@
 
     <string name="bit_perfect_output">Bit-perfect output</string>
     <string name="bit_perfect_bypassed_footer">Bit-perfect output is ready, so the faded settings are bypassed and Dolby Atmos versions aren\'t requested. They work again when the DAC is disconnected or the mode is off.</string>
-    <string name="bit_perfect_sheet_warning">Sends the track to the DAC unchanged. The equalizer, loudness normalization, crossfade, Automix, playback speed and Stax\'s volume are bypassed.</string>
-    <string name="bit_perfect_mode_off_subtitle">Audio goes through Android\'s mixer and Stax\'s effects.</string>
+    <string name="bit_perfect_sheet_warning">Sends the track to the DAC unchanged. The equalizer, loudness normalization, crossfade, Automix, playback speed and STAX\'s volume are bypassed.</string>
+    <string name="bit_perfect_mode_off_subtitle">Audio goes through Android\'s mixer and STAX\'s effects.</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
     <string name="bit_perfect_mode_usb_android_subtitle">Android 14 opens the DAC at each track\'s own rate and bit depth, without mixing or resampling.</string>
     <string name="bit_perfect_requires_android_14">Requires Android 14 or later</string>
@@ -1181,13 +1197,13 @@
     <string name="bit_perfect_mode_dap_exclusive_subtitle">For music players with their own DAC. Opens the headphone or line output exclusively at each track\'s own rate. Not every device grants exclusive mode.</string>
     <string name="bit_perfect_requires_android_8_1">Requires Android 8.1 or later</string>
     <string name="bit_perfect_mode_usb_direct">USB DAC (direct driver)</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">Stax drives the DAC itself, on any Android version, and sets its volume on the DAC. Asks for USB permission. Can be much louder than normal output.</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">STAX drives the DAC itself, on any Android version, and sets its volume on the DAC. Asks for USB permission. Can be much louder than normal output.</string>
     <string name="dac_volume">DAC volume</string>
     <string name="dac_volume_subtitle">Set on the DAC itself; the music is not scaled</string>
     <string name="usb_allow_fixed_volume">Allow DACs without volume control</string>
     <string name="usb_allow_fixed_volume_subtitle">Otherwise such a DAC plays through normal output</string>
     <string name="usb_allow_fixed_volume_confirm_title">Play at full scale?</string>
-    <string name="usb_allow_fixed_volume_confirm_message">Stax can\'t set this kind of DAC\'s volume, so it plays at full scale and only the DAC\'s own knob, if it has one, controls loudness. This can be dangerously loud with sensitive headphones.</string>
+    <string name="usb_allow_fixed_volume_confirm_message">STAX can\'t set this kind of DAC\'s volume, so it plays at full scale and only the DAC\'s own knob, if it has one, controls loudness. This can be dangerously loud with sensitive headphones.</string>
     <string name="convert_for_limited_dac">Convert for lower-spec DACs</string>
     <string name="convert_for_limited_dac_subtitle">Converts tracks above your DAC\'s limit to its highest format. Tracks may take longer to start and won\'t be bit-perfect to the original.</string>
     <string name="bit_perfect_confirm_title">Turn on bit-perfect output?</string>
@@ -1371,7 +1387,7 @@
     <string name="spotify_import_language_preference" translatable="false">Language preference</string>
     <string name="spotify_import_language_hint" translatable="false">e.g. Punjabi, Marathi, Korean…</string>
     <string name="spotify_library_subtitle">Your Spotify playlists</string>
-    <string name="onboarding_title">Millions of songs, stream on Stax</string>
+    <string name="onboarding_title">Millions of songs, stream on STAX</string>
     <string name="onboarding_name_prompt">What should we call you?</string>
     <string name="onboarding_name_hint">Your name</string>
     <string name="onboarding_name_footer">Friends see this when you Listen Together. You can change it later in Settings.</string>
@@ -1390,8 +1406,8 @@
     <string name="song_info_unavailable">Not available</string>
     <string name="song_info_error">Some information could not be loaded.</string>
     <string name="song_info_retry">Retry</string>
-    <!-- Settings: Stax for Wear OS -->
-    <string name="wear_os_section">Stax for Wear OS</string>
+    <!-- Settings: BitChord for Wear OS -->
+    <string name="wear_os_section">STAX for Wear OS</string>
     <string name="wear_os_page_title">Wear OS</string>
     <string name="wear_os_your_watches">Your watches</string>
     <string name="wear_os_value_none">No watch</string>
@@ -1401,7 +1417,7 @@
     <string name="wear_os_no_watch">No watch connected</string>
     <string name="wear_os_no_watch_subtitle">Pair a Wear OS watch with this phone in its companion app first.</string>
     <string name="wear_os_checking">Checking…</string>
-    <string name="wear_os_not_installed">Stax isn’t on this watch</string>
+    <string name="wear_os_not_installed">STAX isn’t on this watch</string>
     <string name="wear_os_up_to_date">Up to date · %1$s</string>
     <string name="wear_os_update_available">Update available</string>
     <string name="wear_os_unknown">Installed · couldn’t check the version</string>
@@ -1418,7 +1434,7 @@
     <string name="wear_os_searching">Looking for your watch on Wi-Fi…</string>
     <string name="wear_os_found">Found your watch</string>
     <string name="wear_os_pairing">Pairing…</string>
-    <string name="wear_os_installing">Installing Stax on your watch…</string>
+    <string name="wear_os_installing">Installing STAX on your watch…</string>
     <string name="wear_os_installed">Installed. You can turn Wireless debugging off again.</string>
     <string name="wear_os_failed">That didn’t work (%1$s). Check the code and try again.</string>
     <string name="wear_os_unsupported">Installing on a watch needs Android 11 or later on this phone.</string>
@@ -1504,7 +1520,7 @@
     <string name="replay_year_open">Open your Replay %1$s</string>
     <string name="replay_year_building">Building your year…</string>
     <string name="replay_year_opener_start">Your</string>
-    <string name="replay_year_opener_end">in Stax</string>
+    <string name="replay_year_opener_end">in STAX</string>
     <string name="replay_year_opener_detail">Let’s look back at what you played.</string>
     <string name="replay_year_minutes_start">This year you listened for</string>
     <plurals name="replay_year_minutes_word">
@@ -1562,12 +1578,12 @@
     <string name="replay_year_unmute">Unmute the story</string>
     <string name="network">Network</string>
     <string name="proxy">Proxy</string>
-    <string name="proxy_subtitle">Route Stax through an HTTP, HTTPS or SOCKS5 proxy.</string>
+    <string name="proxy_subtitle">Route STAX through an HTTP, HTTPS or SOCKS5 proxy.</string>
     <string name="proxy_off">Off - using a direct connection</string>
     <string name="proxy_not_configured">Enabled, but no endpoint is set</string>
     <string name="proxy_on">On</string>
     <string name="proxy_enable">Use a proxy</string>
-    <string name="proxy_enable_subtitle">Send Stax\'s network requests through the proxy below.</string>
+    <string name="proxy_enable_subtitle">Send STAX\'s network requests through the proxy below.</string>
     <string name="proxy_protocol">Protocol</string>
     <string name="proxy_host">Host</string>
     <string name="proxy_host_hint">proxy.example.com or 192.0.2.10</string>
@@ -1607,4 +1623,36 @@
     <string name="source_proxy_test">Test this source\'s proxy</string>
     <string name="auto_play_on_bluetooth_connection">Auto-play on Bluetooth connection</string>
     <string name="auto_play_on_bluetooth_connection_subtitle">Resumes playback when Bluetooth headphones or a speaker connect, unless you paused it yourself</string>
+    <!-- BitChord Connect: the desktop app on the same network -->
+    <string name="connect_track_not_portable">This track can\'t play on %1$s</string>
+    <string name="connect_now_playing_here">Playing here, from %1$s</string>
+    <string name="connect_pair_title">Pair with %1$s?</string>
+    <string name="connect_pair_body">Check that %1$s shows this code too. Paired devices on your network can control playback and copy addons.</string>
+    <string name="connect_pair_accept">Pair</string>
+    <string name="connect_pair_decline">Not now</string>
+    <string name="connect_playing_on">Playing on %1$s</string>
+    <string name="connect_to_pc">Connect to PC</string>
+    <string name="connect_subtitle">Play on STAX for desktop over Wi-Fi, hotspot or USB</string>
+    <string name="connect_off">Off</string>
+    <string name="connect_connected_to">Connected to %1$s</string>
+    <string name="connect_paired_count">%1$d paired</string>
+    <string name="connect_visible">Visible to your PC</string>
+    <string name="connect_visible_subtitle">Lets STAX on a PC on this network find this phone. Only PCs you pair can control it.</string>
+    <string name="connect_this_phone">Name</string>
+    <string name="connect_your_pcs">Your PCs</string>
+    <string name="connect_no_pcs">No PCs paired yet</string>
+    <string name="connect_how_to_pair">On your PC, open STAX → Devices → Pair a phone, then accept the code here.</string>
+    <string name="connect_peer_connected">Connected</string>
+    <string name="connect_peer_playing">Playing %1$s</string>
+    <string name="connect_peer_away">Not on this network</string>
+    <string name="connect_forget">Forget</string>
+    <string name="connect_addons_on">Addons on %1$s</string>
+    <string name="connect_addon_add">Add</string>
+    <string name="connect_addon_added_short">Added</string>
+    <string name="connect_addon_added">Added %1$s</string>
+    <string name="connect_addon_already">%1$s is already here</string>
+    <string name="connect_addon_failed">Couldn\'t add %1$s</string>
+    <string name="connect_footer">Works on the same Wi-Fi or Ethernet network, on this phone\'s hotspot, and over USB tethering. A paired PC reconnects by itself, even after a restart or an IP address change.</string>
+    <string name="connect_download_pc">Download STAX for PC</string>
+    <string name="connect_download_pc_subtitle">The desktop app, free on GitHub</string>
 </resources>

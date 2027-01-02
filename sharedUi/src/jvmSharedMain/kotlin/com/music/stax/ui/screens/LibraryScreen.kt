@@ -53,7 +53,7 @@ import com.music.stax.data.model.ShelfItem
 import com.music.stax.data.model.UiState
 import com.music.stax.data.settings.LibrarySort
 import com.music.stax.ui.AppUi
-import com.music.stax.ui.icons.StaxIcons
+import com.music.stax.ui.icons.BitChordIcons
 import com.music.stax.ui.components.LIBRARY_GRID_SPACING
 import com.music.stax.ui.components.MessageState
 import com.music.stax.ui.components.PAGE_GUTTER
@@ -139,6 +139,16 @@ fun LibraryScreen(
                         style = MaterialTheme.typography.displayLarge,
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+                    )
+                }
+            }
+            if (signedIn && state is UiState.Success) {
+                item(key = "chips") {
+                    LibraryFilterChips(
+                        shelves = state.data.shelves,
+                        onOpen = { shelf ->
+                            onShowAll(if (shelf.title == PLAYLISTS) shelf.pinnedFirst(pinnedPlaylists) else shelf)
+                        },
                     )
                 }
             }
@@ -279,7 +289,7 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
-                    imageVector = StaxIcons.ChevronRight,
+                    imageVector = BitChordIcons.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f),
                     modifier = Modifier.size(20.dp),
@@ -317,14 +327,14 @@ private fun PlaylistShelf(
     val creationCards: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING)) {
             NewShelfCard(
-                icon = StaxIcons.Plus,
+                icon = BitChordIcons.Plus,
                 label = stringResource(Res.string.new_playlist),
                 subtitle = stringResource(Res.string.saved_to_youtube_music),
                 onClick = onNewPlaylist,
             )
             if (onImportSpotifyPlaylist != null) {
                 NewShelfCard(
-                    icon = StaxIcons.Download,
+                    icon = BitChordIcons.Download,
                     label = stringResource(Res.string.import_spotify),
                     subtitle = stringResource(Res.string.import_spotify_subtitle),
                     onClick = onImportSpotifyPlaylist,
@@ -428,6 +438,8 @@ fun LibraryGridPage(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     onNewPlaylist: (() -> Unit)? = null,
+    /** Changes the sort from the page's own sort control, on the Playlists and Albums pages. */
+    onSortChange: ((LibrarySort) -> Unit)? = null,
 ) {
     // Re-read live rather than trusting [shelf] to already be sorted: this page
     // is opened from a snapshot (see `AppRoute.LibraryShowAll`), and a
@@ -439,6 +451,21 @@ fun LibraryGridPage(
     // more deliberate signal than a pin and is left to reorder the whole grid,
     // pinned cards included.
     val sortedShelf = shelf.pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort)
+    if (usesSpotifyStylePage(shelf)) {
+        SpotifyStyleLibraryPage(
+            shelf = sortedShelf,
+            gridState = gridState,
+            pinnedPlaylists = pinnedPlaylists,
+            sort = librarySort,
+            onSortChange = onSortChange,
+            onItemClick = onItemClick,
+            onItemLongPress = onItemLongPress,
+            contentPadding = contentPadding,
+            modifier = modifier,
+            onNewPlaylist = onNewPlaylist,
+        )
+        return
+    }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
         LazyVerticalGrid(
@@ -452,7 +479,7 @@ fun LibraryGridPage(
             if (onNewPlaylist != null) {
                 item(key = "leading") {
                     NewShelfCard(
-                        icon = StaxIcons.Plus,
+                        icon = BitChordIcons.Plus,
                         label = stringResource(Res.string.new_playlist),
                         subtitle = stringResource(Res.string.saved_to_youtube_music),
                         onClick = onNewPlaylist,

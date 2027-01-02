@@ -71,6 +71,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CastConnected
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.Laptop
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Person
@@ -102,7 +104,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Color
@@ -132,7 +136,7 @@ import com.music.stax.ui.components.LINE_FADE
 import com.music.stax.ui.graphics.fadingEdges
 import com.music.stax.ui.haptics.Haptic
 import com.music.stax.ui.haptics.rememberHaptics
-import com.music.stax.ui.icons.StaxIcons
+import com.music.stax.ui.icons.BitChordIcons
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.stax.data.NerdStats
 import com.music.stax.data.listentogether.PartyMember
@@ -307,27 +311,6 @@ internal fun PlayerScrubber(
             if (mixingShown) {
                 MixingLabel(mixPulse, Modifier.align(Alignment.Center))
             }
-        }
-        val smartFadeOn by PlayerSettings.smartFadeEnabled.collectAsStateWithLifecycle()
-        if (smartFadeOn && durationMs > 0L) {
-            val automixRemainingMs = transitionWindow
-                ?.let { ((it.start - shown) * durationMs).toLong().coerceAtLeast(0L) }
-            val automixLabel = when {
-                mixing -> "Automixing…"
-                automixRemainingMs != null && automixRemainingMs > 0L ->
-                    "Automix in ${formatTime(automixRemainingMs)}"
-                transitionWindow != null -> "Automix ready"
-                else -> "Automix · ${formatTime((durationMs - (shown * durationMs).toLong()).coerceAtLeast(0L))}"
-            }
-            Text(
-                text = automixLabel,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                color = chromeWhite(0.65f),
-                maxLines = 1,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .offset(y = -SCRUBBER_LABEL_LIFT + 2.dp),
-            )
         }
     }
 }
@@ -628,7 +611,7 @@ internal fun BestPartPill(
                 modifier = Modifier.padding(start = 12.dp, end = 15.dp, top = 7.dp, bottom = 7.dp),
             ) {
                 Icon(
-                    imageVector = StaxIcons.MusicNote,
+                    imageVector = BitChordIcons.MusicNote,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(15.dp),
@@ -806,7 +789,9 @@ internal fun PlayerActionRow(
     queueOpen: Boolean,
     repeatMode: Int,
     shuffleEnabled: Boolean,
+    autoplayEnabled: Boolean,
     queueRepeatBadgePresence: State<Float>,
+    queueAutoplayBadgePresence: State<Float>,
     onToggleLyrics: () -> Unit,
     onToggleQueue: () -> Unit,
     onOpenOutput: () -> Unit,
@@ -843,7 +828,7 @@ internal fun PlayerActionRow(
                     .offset { IntOffset((closeIn.toPx() * compactness.value).roundToInt(), 0) },
             ) {
                 BottomGlyph(
-                    icon = StaxIcons.LyricsQuote,
+                    icon = BitChordIcons.LyricsQuote,
                     contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
                     // Lyrics and the queue are two things to show in one place, so
                     // opening either closes the other; lit to say which is up.
@@ -858,43 +843,60 @@ internal fun PlayerActionRow(
                 onOpenMembers = onOpenListenTogetherMembers,
             )
             val (badgeIcon, badgeStatus) = when {
-                repeatMode == RepeatModes.ONE -> StaxIcons.QueueRepeatOne to Res.string.repeat_one
-                shuffleEnabled -> StaxIcons.Shuffle to Res.string.shuffle_on
-                repeatMode == RepeatModes.ALL -> StaxIcons.QueueRepeat to Res.string.repeat_all
+                repeatMode == RepeatModes.ONE -> BitChordIcons.QueueRepeatOne to Res.string.repeat_one
+                shuffleEnabled -> BitChordIcons.QueueShuffle to Res.string.shuffle_on
+                repeatMode == RepeatModes.ALL -> BitChordIcons.QueueRepeat to Res.string.repeat_all
                 else -> null to null
             }
+            // AutoPlay takes the opposite corner, so it shows beside whichever
+            // of shuffle and repeat is up rather than competing for one spot.
+            val anyBadge = badgeIcon != null || autoplayEnabled
             // Keep the glyphs' shared artwork blend, but lay the press disc
             // behind that layer so its translucency isn't dodged with the ink.
-            val blendInParent = badgeIcon != null && LocalPlayerChrome.current
+            val blendInParent = anyBadge && LocalPlayerChrome.current
+            val status = listOfNotNull(
+                badgeStatus?.let { stringResource(it) },
+                if (autoplayEnabled) stringResource(Res.string.autoplay_on) else null,
+            ).joinToString(", ").takeIf { it.isNotEmpty() && !queueOpen }
             Box(
                 Modifier
                     .align(Alignment.CenterEnd)
                     .offset { IntOffset(-(closeIn.toPx() * compactness.value).roundToInt(), 0) }
                     .then(if (badgeIcon != null) Modifier.queueRepeatDisc(queueRepeatBadgePresence) else Modifier)
+                    .then(if (autoplayEnabled) Modifier.queueRepeatDisc(queueAutoplayBadgePresence, bottom = true) else Modifier)
                     .then(
                         when {
                             blendInParent && queueOpen && !BOTTOM_ROW_BRIGHT -> Modifier.additiveChrome(true)
                             blendInParent -> Modifier.brightRowChrome(blendInParent)
                             // Even in plain mode, the cut-out must erase only queue ink.
-                            badgeIcon != null -> Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            anyBadge -> Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                             else -> Modifier
                         },
                     ),
             ) {
                 BottomGlyph(
-                    icon = StaxIcons.Queue,
+                    icon = BitChordIcons.Queue,
                     contentDescription = stringResource(Res.string.up_next),
                     onClick = onToggleQueue,
                     highlighted = queueOpen,
                     haptic = if (queueOpen) Haptic.Tap else Haptic.Expand,
                     vibrant = true,
-                    statusDescription = if (!queueOpen && badgeStatus != null) stringResource(badgeStatus) else null,
+                    statusDescription = status,
                     blendInParent = blendInParent,
                 )
                 if (badgeIcon != null) {
                     // Draw above the selected cut-out, not into it. This overlay
                     // measures only after the unchanged button fixes the size.
                     QueueRepeatBadge(badgeIcon, queueRepeatBadgePresence, blendInParent, Modifier.matchParentSize())
+                }
+                if (autoplayEnabled) {
+                    QueueRepeatBadge(
+                        BitChordIcons.Infinity,
+                        queueAutoplayBadgePresence,
+                        blendInParent,
+                        Modifier.matchParentSize(),
+                        bottom = true,
+                    )
                 }
             }
         }
@@ -905,6 +907,17 @@ internal fun PlayerActionRow(
 internal fun rememberQueueRepeatBadgePresence(queueOpen: Boolean, repeatMode: Int, shuffleEnabled: Boolean): State<Float> {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val showBadge = !queueOpen && (shuffleEnabled || repeatMode == RepeatModes.ALL || repeatMode == RepeatModes.ONE)
+    return rememberQueueBadgePresence(showBadge, "queueRepeatBadge")
+}
+
+/** The AutoPlay mark in the queue glyph's lower corner, while AutoPlay is on. */
+@Composable
+internal fun rememberQueueAutoplayBadgePresence(queueOpen: Boolean, autoplayEnabled: Boolean): State<Float> =
+    rememberQueueBadgePresence(!queueOpen && autoplayEnabled, "queueAutoplayBadge")
+
+@Composable
+private fun rememberQueueBadgePresence(showBadge: Boolean, label: String): State<Float> {
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     // Follow selection rather than deck visibility. Keep the animation above the
     // deck so it can be in flight when the deck reappears on Back from the queue.
     val target = if (showBadge) 1f else 0f
@@ -912,18 +925,29 @@ internal fun rememberQueueRepeatBadgePresence(queueOpen: Boolean, repeatMode: In
     return animateFloatAsState(
         targetValue = target,
         animationSpec = tween(180, easing = FastOutSlowInEasing),
-        label = "queueRepeatBadge",
+        label = label,
     )
 }
 
 @Composable
-private fun QueueRepeatBadge(icon: ImageVector, presence: State<Float>, chrome: Boolean, modifier: Modifier) {
+private fun QueueRepeatBadge(
+    icon: ImageVector,
+    presence: State<Float>,
+    chrome: Boolean,
+    modifier: Modifier,
+    /** In the glyph's lower corner rather than its upper one. */
+    bottom: Boolean = false,
+) {
     val ink = if (chrome) brightRowInk() else chromeWhite(0.95f)
     Box(
-        // Knock the overlapping list stroke out before adding the repeat ink.
-        modifier = modifier.queueRepeatDisc(presence, cutout = true)
-            .absolutePadding(top = QueueRepeatBadgeInset, right = QueueRepeatBadgeInset),
-        contentAlignment = AbsoluteAlignment.TopRight,
+        // Knock the overlapping list stroke out before adding the badge ink.
+        modifier = modifier.queueRepeatDisc(presence, cutout = true, bottom = bottom)
+            .absolutePadding(
+                top = if (bottom) 0.dp else QueueRepeatBadgeInset,
+                bottom = if (bottom) QueueRepeatBadgeInset else 0.dp,
+                right = QueueRepeatBadgeInset,
+            ),
+        contentAlignment = if (bottom) AbsoluteAlignment.BottomRight else AbsoluteAlignment.TopRight,
     ) {
         Box(
             modifier = Modifier.size(QueueRepeatBadgeSize)
@@ -945,10 +969,14 @@ private val QueueRepeatBadgeInset = 4.dp
 private val QueueRepeatBadgeSize = 17.dp
 private fun queueRepeatBadgeScale(shown: Float) = 0.8f + 0.2f * shown
 
-private fun Modifier.queueRepeatDisc(presence: State<Float>, cutout: Boolean = false): Modifier = drawWithCache {
+private fun Modifier.queueRepeatDisc(
+    presence: State<Float>,
+    cutout: Boolean = false,
+    bottom: Boolean = false,
+): Modifier = drawWithCache {
     val radius = QueueRepeatBadgeSize.roundToPx() / 2f
     val inset = QueueRepeatBadgeInset.roundToPx()
-    val center = Offset(size.width - inset - radius, inset + radius)
+    val center = Offset(size.width - inset - radius, if (bottom) size.height - inset - radius else inset + radius)
     val brush = if (cutout) playerPressCircleBrush(Color.Black, center, radius, alpha = 1f)
     else playerPressCircleBrush(Color.White, center, radius)
     val blendMode = if (cutout) BlendMode.DstOut else BlendMode.SrcOver
@@ -979,7 +1007,7 @@ internal fun QueuePlaybackControls(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             QueuePlaybackPill(
-                icon = StaxIcons.Shuffle,
+                icon = BitChordIcons.QueueShuffle,
                 label = stringResource(Res.string.queue_shuffle),
                 state = stringResource(if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off),
                 active = shuffleEnabled,
@@ -989,7 +1017,7 @@ internal fun QueuePlaybackControls(
                 tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
             )
             QueuePlaybackPill(
-                icon = if (repeatMode == RepeatModes.ONE) StaxIcons.QueueRepeatOne else StaxIcons.QueueRepeat,
+                icon = if (repeatMode == RepeatModes.ONE) BitChordIcons.QueueRepeatOne else BitChordIcons.QueueRepeat,
                 label = stringResource(Res.string.queue_repeat),
                 state = when (repeatMode) {
                     RepeatModes.ONE -> stringResource(Res.string.repeat_one)
@@ -1006,7 +1034,7 @@ internal fun QueuePlaybackControls(
                 modifier = Modifier.weight(1f),
             )
             QueuePlaybackPill(
-                icon = StaxIcons.Infinity,
+                icon = BitChordIcons.Infinity,
                 label = stringResource(Res.string.autoplay),
                 state = stringResource(if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off),
                 active = autoplayEnabled,
@@ -1024,7 +1052,7 @@ internal fun QueuePlaybackControls(
 @Composable
 fun QueueAutoMixPill(checked: Boolean, enabled: Boolean, onToggle: () -> Unit, modifier: Modifier) {
     QueuePlaybackPill(
-        icon = StaxIcons.QueueAutoMix,
+        icon = BitChordIcons.QueueAutoMix,
         label = stringResource(Res.string.queue_automix),
         state = stringResource(if (checked) Res.string.queue_automix_on else Res.string.queue_automix_off),
         active = checked,
@@ -1122,7 +1150,7 @@ private const val SCRUBBER_LABELS_DODGED = true
 /** The volume bar's two speakers, drawn as the bottom row's glyphs are. */
 @Composable
 @ReadOnlyComposable
-private fun brightRowInk(): Color = when {
+internal fun brightRowInk(): Color = when {
     !BOTTOM_ROW_BRIGHT -> VibrantChromeInk
     LocalChromeSoftened.current -> SoftenedChromeInk
     else -> BrightChromeInk
@@ -1131,7 +1159,7 @@ private fun brightRowInk(): Color = when {
 /** [BrightChromeInk] a touch down, about 2.75x, for [LocalChromeSoftened]. */
 private val SoftenedChromeInk = Color(0xFFA2A2A2)
 
-private fun Modifier.brightRowChrome(chrome: Boolean): Modifier = vibrantChrome(chrome)
+internal fun Modifier.brightRowChrome(chrome: Boolean): Modifier = vibrantChrome(chrome)
 
 /**
  * The seek and volume bars dodged as the bottom row's glyphs are, rather than
@@ -1157,11 +1185,11 @@ private fun sliderChromeInk(): Color =
 private const val SLIDER_TRACK_ALPHA = 0.6f
 
 /** Played, unplayed and the Automix window, in the bars' ink. */
-private data class SliderInk(val active: Color, val inactive: Color, val marker: Color)
+internal data class SliderInk(val active: Color, val inactive: Color, val marker: Color)
 
 /** Null where the bars are drawn as they always were. */
 @Composable
-private fun sliderInk(): SliderInk? =
+internal fun sliderInk(): SliderInk? =
     if (LocalPlayerChrome.current && SLIDERS_DODGED) {
         SliderInk(
             active = sliderChromeInk(),
@@ -1296,7 +1324,7 @@ internal fun Modifier.glassRim(shape: Shape): Modifier = border(
  * glyphs like fast-forward and the queue list.
  */
 @Composable
-private fun TransportGlyph(
+internal fun TransportGlyph(
     icon: DrawableResource,
     contentDescription: String,
     size: androidx.compose.ui.unit.Dp,
@@ -1382,7 +1410,7 @@ private fun TransportGlyph(
 }
 
 /** The skip glyphs' width, and their touch box, beside the larger play button. */
-private val PLAYER_SKIP_ICON_SIZE = 53.dp
+internal val PLAYER_SKIP_ICON_SIZE = 53.dp
 private val PLAYER_SKIP_TOUCH_SIZE = 53.dp
 
 /** Draw-only diameter shared by expanded playback controls; hit targets stay unchanged. */
@@ -1392,7 +1420,7 @@ private val PLAYER_PRESS_CIRCLE_DIAMETER = 60.dp
  * The skip glyphs are drawn a little flatter than they are wide, so the pair
  * reads lower and longer next to the play button without losing any width.
  */
-private const val PLAYER_SKIP_HEIGHT_SCALE = 0.85f
+internal const val PLAYER_SKIP_HEIGHT_SCALE = 0.85f
 
 private val BOTTOM_ACTION_SIZE = 44.dp
 
@@ -1400,10 +1428,12 @@ private val BOTTOM_ACTION_SIZE = 44.dp
 private val BOTTOM_ICON_SIZE = 26.dp
 
 /**
- * The lit lyrics/queue disc: the glyph fills about three quarters of it, and
- * the tint lets the artwork still colour it.
+ * The lit lyrics/queue tile, measured off Apple Music's: the glyph fills about
+ * three quarters of it, its corners about a fifth, and it is the tint at a
+ * little over half strength so the artwork still colours it.
  */
 private val BOTTOM_ACTIVE_TILE_SIZE = 35.dp
+private val BOTTOM_ACTIVE_TILE_CORNER = 7.dp
 private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
 
 /**
@@ -1572,15 +1602,21 @@ private fun OutputPartyPill(
 private fun rememberOutputGlyph(): OutputGlyph {
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     val watch by PlayerPlatform.host.watchOutput.collectAsStateWithLifecycle()
+    val pcs by PlayerPlatform.host.connectOutputs.collectAsStateWithLifecycle()
+    val pc = pcs.firstOrNull { it.active }
     val active = rememberAudioOutputs().firstOrNull { it.isActive }
     return when {
         cast.connectedName != null -> OutputGlyph(Icons.Rounded.CastConnected, PILL_OUTPUT_WIDE_SIZE)
         watch.active -> OutputGlyph(Icons.Rounded.Watch, PILL_OUTPUT_TALL_SIZE)
+        pc != null -> OutputGlyph(
+            if (pc.form == "desktop") Icons.Rounded.Computer else Icons.Rounded.Laptop,
+            PILL_OUTPUT_WIDE_SIZE,
+        )
         else -> when (active?.kind) {
             // No active row is the phone too — the caption under the pill
             // says "This phone" in the same case. AirPlay rather than a phone:
             // on the phone itself the button's job is to send it elsewhere.
-            null, AudioOutputKind.PHONE -> OutputGlyph(StaxIcons.AirPlay, PILL_OUTPUT_AIRPLAY_SIZE)
+            null, AudioOutputKind.PHONE -> OutputGlyph(BitChordIcons.AirPlay, PILL_OUTPUT_AIRPLAY_SIZE)
             AudioOutputKind.BLUETOOTH -> when (active.form) {
                 BluetoothForm.BUDS -> OutputGlyph(vectorResource(Res.drawable.ic_output_buds), PILL_OUTPUT_BUDS_SIZE)
                 BluetoothForm.SPEAKER -> OutputGlyph(vectorResource(Res.drawable.ic_output_speaker))
@@ -1725,6 +1761,8 @@ internal fun OutputCaption(
 ) {
     val badge = rememberPartyBadge()
     val outputName = rememberAudioOutputName(accountName)
+    val pcs by PlayerPlatform.host.connectOutputs.collectAsStateWithLifecycle()
+    val pc = pcs.firstOrNull { it.active }
     val outputFormat by PlayerPlatform.host.outputFormat.collectAsStateWithLifecycle()
     // The shine means one thing: the DAC has this track to itself, bit-perfect
     // or at the most the DAC can take. Anything weaker — a hi-res stream on a
@@ -1739,7 +1777,7 @@ internal fun OutputCaption(
         .fillMaxWidth(0.65f)
         .additiveChrome(LocalPlayerChrome.current)
         .clickable { if (badge.inParty) onOpenMembers() else onOpenOutput() }
-    if (!badge.inParty && (outputFormat.bitPerfect || outputFormat.dacLimited)) {
+    if (!badge.inParty && pc == null && (outputFormat.bitPerfect || outputFormat.dacLimited)) {
         ShimmerText(
             text = outputName,
             style = MaterialTheme.typography.labelSmall.copy(
@@ -1817,7 +1855,7 @@ private fun rememberPartyBadge(): PartyBadge {
 }
 
 @Composable
-private fun BottomGlyph(
+internal fun BottomGlyph(
     icon: ImageVector?,
     contentDescription: String,
     onClick: () -> Unit,
@@ -1851,7 +1889,7 @@ private fun BottomGlyph(
     Box(
         modifier = Modifier
             .size(BOTTOM_ACTION_SIZE)
-            // Lit: a circular fill with the glyph cut out of it, the
+            // Lit: a rounded tile with the glyph cut out of it, the
             // artwork showing through. The glyph is drawn first and the tile over
             // it with SrcOut, which keeps the tile only where the glyph is not.
             // Offscreen only while lit, so an unlit glyph costs no extra layer.
@@ -1868,9 +1906,13 @@ private fun BottomGlyph(
                     )
                         .drawWithContent {
                             drawContent()
-                            drawCircle(
+                            val side = BOTTOM_ACTIVE_TILE_SIZE.toPx()
+                            val corner = BOTTOM_ACTIVE_TILE_CORNER.toPx()
+                            drawRoundRect(
                                 color = tileColor,
-                                radius = BOTTOM_ACTIVE_TILE_SIZE.toPx() / 2f,
+                                topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
+                                size = Size(side, side),
+                                cornerRadius = CornerRadius(corner, corner),
                                 blendMode = BlendMode.SrcOut,
                             )
                         }

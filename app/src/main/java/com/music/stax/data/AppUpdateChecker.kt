@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -29,10 +30,11 @@ import java.io.IOException
 import java.security.MessageDigest
 
 /**
- * Stax ships as a sideloaded APK off GitHub Releases rather than through
+ * BitChord ships as a sideloaded APK off GitHub Releases rather than through
  * a store, so there's nothing to push an update notice on its own — this
- * polls the repo's "latest release" once per launch and compares its tag
- * against the running build.
+ * polls the releases of [RELEASE_REPO] once per launch and compares them
+ * against the running build. The phone app goes by the latest release's tag; the TV app,
+ * which not every release ships, goes by the newest TV APK (see [findTvUpdate]).
  *
  * The update itself is also handled here: the release's `.apk` asset is
  * downloaded into the app's cache and handed to the system package installer,
@@ -75,18 +77,24 @@ object AppUpdateChecker {
     @Volatile
     private var activeCall: Call? = null
 
-    private const val LATEST_RELEASE_URL =
-        "https://api.github.com/repos/utkpjpt/STAX/releases/latest"
-    private const val LATEST_WEB_URL =
-        "https://github.com/utkpjpt/STAX/releases/latest"
+    /**
+     * Where releases are published, from v1.12 on. Builds before v1.11.1 still
+     * ask the repo's old address, kushagrasinghx/BitChord, and reach these
+     * releases only through GitHub's redirect for a transferred repo, which
+     * lasts as long as no new repo takes that old name.
+     */
+    private const val RELEASE_REPO = "utkpjpt/STAX"
+
+    private fun releasesUrl(repo: String) = "https://api.github.com/repos/$repo/releases"
+    private fun latestReleaseUrl(repo: String) = "${releasesUrl(repo)}/latest"
+    /** Newest first; how far back the TV app looks for the last release that shipped it. */
+    private fun recentReleasesUrl(repo: String) = "${releasesUrl(repo)}?per_page=30"
+    private const val TV_APK_PREFIX = "STAXTV-"
 
     private val json = Json { ignoreUnknownKeys = true }
 
     private val _available = MutableStateFlow<UpdateInfo?>(null)
     val available = _available.asStateFlow()
-
-    private val _lastCheckFailed = MutableStateFlow(false)
-    val lastCheckFailed = _lastCheckFailed.asStateFlow()
 
     /** Where this update's APK download currently stands, for the dialog's progress row. */
     sealed interface DownloadState {
@@ -103,61 +111,87 @@ object AppUpdateChecker {
     @Volatile
     private var downloadCancelled = false
 
+    /** The release this app would update to, and the version it would get from it. */
+    internal data class Candidate(
+        val release: JsonObject,
+        val version: String,
+        val asset: UpdateAsset?,
+    )
+
     suspend fun check() = withContext(Dispatchers.IO) {
-        _lastCheckFailed.value = false
-        val apiHandled = runCatching {
-            val request = Request.Builder().url(LATEST_RELEASE_URL).build()
-            val body = Http.client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) null else response.body?.string()
-            } ?: return@runCatching false
-            val release = json.parseToJsonElement(body) as? JsonObject ?: return@runCatching false
-            val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching false
-            val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching false
-            val asset = selectUpdateApk(release, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
-            val notes = release["body"]?.jsonPrimitive?.contentOrNull
-            val latest = tag.removePrefix("v")
-            if (isNewer(latest, BuildConfig.VERSION_NAME)) {
+        runCatching {
+            val prefix = BuildConfig.UPDATE_APK_PREFIX
+            val abis = Build.SUPPORTED_ABIS.toList()
+            val isTv = prefix == TV_APK_PREFIX
+            val candidate = candidateFrom(RELEASE_REPO, isTv, abis, prefix) ?: return@runCatching
+            val release = candidate.release
+            val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
+            val asset = candidate.asset
+            if (isNewer(candidate.version, BuildConfig.VERSION_NAME)) {
                 _available.value = UpdateInfo(
-                    version = latest,
+                    version = candidate.version,
                     releaseUrl = url,
                     apkUrl = asset?.url,
                     apkSha256 = asset?.sha256,
                     apkSize = asset?.size,
-                    notes = notes,
+                    notes = release["body"]?.jsonPrimitive?.contentOrNull,
                 )
             }
-            true
-        }.getOrDefault(false)
-
-        if (apiHandled) return@withContext
-
-        // Fallback when api.github.com hits the 60/hr unauthenticated rate limit:
-        // github.com/utkpjpt/STAX/releases/latest redirects to .../releases/tag/vX.Y without rate limits.
-        val webHandled = runCatching {
-            val request = Request.Builder().url(LATEST_WEB_URL).build()
-            val finalUrl = Http.client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) null else response.request.url.toString()
-            } ?: return@runCatching false
-            if (!finalUrl.contains("/releases/tag/")) return@runCatching false
-            val tag = finalUrl.substringAfterLast("/releases/tag/").substringBefore("?").substringBefore("#")
-            if (tag.isBlank()) return@runCatching false
-            val latest = tag.removePrefix("v")
-            if (isNewer(latest, BuildConfig.VERSION_NAME)) {
-                _available.value = UpdateInfo(
-                    version = latest,
-                    releaseUrl = finalUrl,
-                    apkUrl = "https://github.com/utkpjpt/STAX/releases/download/$tag/STAX-$tag-arm64-v8a.apk",
-                    apkSha256 = null,
-                    apkSize = null,
-                    notes = null,
-                )
-            }
-            true
-        }.getOrDefault(false)
-
-        if (!webHandled) {
-            _lastCheckFailed.value = true
         }
+    }
+
+    /**
+     * What the repo offers this app: its latest release, or for the TV app its
+     * newest TV APK. Null when the repo can't be reached or has nothing for
+     * this app.
+     */
+    private fun candidateFrom(repo: String, isTv: Boolean, abis: List<String>, prefix: String): Candidate? =
+        runCatching {
+            val request = Request.Builder()
+                .url(if (isTv) recentReleasesUrl(repo) else latestReleaseUrl(repo))
+                .build()
+            val body = Http.client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) null else response.body?.string()
+            } ?: return@runCatching null
+            val parsed = json.parseToJsonElement(body)
+            if (isTv) {
+                findTvUpdate(parsed as? JsonArray ?: return@runCatching null, abis, prefix)
+            } else {
+                val release = parsed as? JsonObject ?: return@runCatching null
+                val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching null
+                Candidate(release, tag.removePrefix("v"), selectUpdateApk(release, abis, prefix))
+            }
+        }.getOrNull()
+
+    /**
+     * A release only carries the TV app when the TV app changed, so the latest
+     * release says nothing about it. This takes the highest-versioned TV APK
+     * among the recent releases instead, reading the version off the file's
+     * name (`BitChordTV-v1.11.apk`) rather than the release's tag, so an older
+     * TV build attached to a newer release is not offered as that newer one.
+     * Null when none of them has a TV APK for this device.
+     */
+    internal fun findTvUpdate(
+        releases: JsonArray,
+        supportedAbis: List<String>,
+        prefix: String,
+    ): Candidate? {
+        var best: Candidate? = null
+        for (release in releases.filterIsInstance<JsonObject>()) {
+            // What `releases/latest` leaves out on its own.
+            if (release["draft"]?.jsonPrimitive?.contentOrNull == "true") continue
+            if (release["prerelease"]?.jsonPrimitive?.contentOrNull == "true") continue
+            val asset = selectUpdateApk(release, supportedAbis, prefix) ?: continue
+            val version = asset.name.substring(prefix.length)
+                .dropLast(".apk".length)
+                .substringBefore('_')
+                .removePrefix("v")
+            if (version.firstOrNull()?.isDigit() != true) continue
+            if (best == null || isNewer(version, best.version)) {
+                best = Candidate(release, version, asset)
+            }
+        }
+        return best
     }
 
     /**
@@ -183,11 +217,11 @@ object AppUpdateChecker {
      * One release carries the phone app and the TV app, each as a universal
      * APK plus per-ABI splits:
      *
-     *     Stax-v1.8.apk     Stax-v1.8_arm64-v8a.apk     ...
-     *     StaxTV-v1.8.apk   StaxTV-v1.8_arm64-v8a.apk   ...
+     *     BitChord-v1.8.apk     BitChord-v1.8_arm64-v8a.apk     ...
+     *     BitChordTV-v1.8.apk   BitChordTV-v1.8_arm64-v8a.apk   ...
      *
      * so this app's APKs are the ones named with its own
-     * [BuildConfig.UPDATE_APK_PREFIX] — "Stax-" never matches a TV file,
+     * [BuildConfig.UPDATE_APK_PREFIX] — "BitChord-" never matches a TV file,
      * since the prefix ends at the hyphen. The universal build (no `_ABI`
      * suffix) is taken first, as it installs anywhere; failing that, the split
      * for this device's ABI. A release with neither leaves

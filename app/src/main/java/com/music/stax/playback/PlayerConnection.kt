@@ -547,9 +547,8 @@ fun rememberPlayerState(controller: MediaController?): PlayerState {
                 newPosition: Player.PositionInfo,
                 reason: Int,
             ) {
-                // Except a loop mix re-anchoring the playhead through its tempo
-                // ramp: reported moving forward, and only a reading to correct
-                // towards, not a jump. Its loop wraps go backwards and count.
+                // Except an internal re-anchor reported moving forward: only a
+                // reading to correct towards, not a jump. One going backwards counts.
                 val reanchor = reason == Player.DISCONTINUITY_REASON_INTERNAL &&
                     newPosition.positionMs > oldPosition.positionMs
                 if (!reanchor) position.seeks++
@@ -677,13 +676,13 @@ val MediaItem.queueEntryId: String?
     get() = mediaMetadata.extras?.getString(EXTRA_QUEUE_ENTRY_ID) ?: mediaItemEntryIds[this]
 
 /** Public metadata keys for queue categorization and immutable queue entry identity. */
-const val EXTRA_QUEUE_TIER = "stax.queueTier"
-const val EXTRA_QUEUE_ENTRY_ID = "stax.queueEntryId"
-const val EXTRA_CANONICAL_INDEX = "stax.canonicalIndex"
-const val EXTRA_QUEUE_REFRESH_REVISION = "stax.queueRefresh.revision"
-const val EXTRA_QUEUE_REFRESH_ENTRY_ID = "stax.queueRefresh.entryId"
-const val EXTRA_QUEUE_REFRESH_MEDIA_ID = "stax.queueRefresh.mediaId"
-const val EXTRA_QUEUE_REFRESH_TIER = "stax.queueRefresh.tier"
+const val EXTRA_QUEUE_TIER = "bitchord.queueTier"
+const val EXTRA_QUEUE_ENTRY_ID = "bitchord.queueEntryId"
+const val EXTRA_CANONICAL_INDEX = "bitchord.canonicalIndex"
+const val EXTRA_QUEUE_REFRESH_REVISION = "bitchord.queueRefresh.revision"
+const val EXTRA_QUEUE_REFRESH_ENTRY_ID = "bitchord.queueRefresh.entryId"
+const val EXTRA_QUEUE_REFRESH_MEDIA_ID = "bitchord.queueRefresh.mediaId"
+const val EXTRA_QUEUE_REFRESH_TIER = "bitchord.queueRefresh.tier"
 
 /** Provenance index within the canonical collection (0-based). */
 val MediaItem.canonicalIndex: Int?
@@ -701,15 +700,15 @@ val MediaItem.canonicalIndex: Int?
  * MediaItem so it survives the trip through the session — the queue belongs to
  * the player, and the UI only ever sees it back through a MediaController.
  */
-private const val EXTRA_FROM_AUTOPLAY = "stax.fromAutoplay"
+private const val EXTRA_FROM_AUTOPLAY = "bitchord.fromAutoplay"
 
 /** @see Song.radioName */
-private const val EXTRA_RADIO_NAME = "stax.radioName"
+private const val EXTRA_RADIO_NAME = "bitchord.radioName"
 
 /** @see Song.playbackSource */
-private const val EXTRA_PLAYBACK_SOURCE = "stax.playbackSource"
-private const val EXTRA_PLAYBACK_SOURCE_TYPE = "stax.playbackSourceType"
-private const val EXTRA_PLAYBACK_SOURCE_ID = "stax.playbackSourceId"
+private const val EXTRA_PLAYBACK_SOURCE = "bitchord.playbackSource"
+private const val EXTRA_PLAYBACK_SOURCE_TYPE = "bitchord.playbackSourceType"
+private const val EXTRA_PLAYBACK_SOURCE_ID = "bitchord.playbackSourceId"
 
 /**
  * The artist and album pages this track hangs under, when they are known.
@@ -719,17 +718,17 @@ private const val EXTRA_PLAYBACK_SOURCE_ID = "stax.playbackSourceId"
  * `links`), but a queue restored after a restart, or a track read back by the
  * service, has only what the item carries.
  */
-private const val EXTRA_ARTIST_ID = "stax.artistId"
-private const val EXTRA_ALBUM_ID = "stax.albumId"
+private const val EXTRA_ARTIST_ID = "bitchord.artistId"
+private const val EXTRA_ALBUM_ID = "bitchord.albumId"
 
 /** @see Song.setVideoId */
-private const val EXTRA_SET_VIDEO_ID = "stax.setVideoId"
+private const val EXTRA_SET_VIDEO_ID = "bitchord.setVideoId"
 
 /** @see Song.localUri */
-internal const val EXTRA_LOCAL_URI = "stax.localUri"
+internal const val EXTRA_LOCAL_URI = "bitchord.localUri"
 
 /** @see Song.localPath */
-internal const val EXTRA_LOCAL_PATH = "stax.localPath"
+internal const val EXTRA_LOCAL_PATH = "bitchord.localPath"
 
 /**
  * How long the track runs, as the row that queued it said.
@@ -741,22 +740,22 @@ internal const val EXTRA_LOCAL_PATH = "stax.localPath"
  * with the other loses information. Carried so that [toSong] can give it back
  * to the live queue and matching code.
  */
-private const val EXTRA_DURATION = "stax.durationText"
-internal const val EXTRA_EXPLICIT = "stax.explicit"
+private const val EXTRA_DURATION = "bitchord.durationText"
+internal const val EXTRA_EXPLICIT = "bitchord.explicit"
 
 /**
  * @see Song.sourceQuality — carried so an addon row rebuilt from the queue
  * (a restore, a reorder) keeps the `&mix=` its first item had; see
  * [SourceResolver.MIX_PARAM].
  */
-private const val EXTRA_SOURCE_QUALITY = "stax.sourceQuality"
-private const val EXTRA_SOURCE_HI_RES = "stax.sourceHiRes"
-private const val EXTRA_IS_VIDEO = "stax.isVideo"
-private const val EXTRA_VIDEO_ORIGIN = "stax.isVideoOrigin"
-private const val EXTRA_IS_PODCAST = "stax.isPodcast"
+private const val EXTRA_SOURCE_QUALITY = "bitchord.sourceQuality"
+private const val EXTRA_SOURCE_HI_RES = "bitchord.sourceHiRes"
+private const val EXTRA_IS_VIDEO = "bitchord.isVideo"
+private const val EXTRA_VIDEO_ORIGIN = "bitchord.isVideoOrigin"
+private const val EXTRA_IS_PODCAST = "bitchord.isPodcast"
 
 /** Set only on the replacement item produced by [QualityUpgrade]. */
-const val EXTRA_QUALITY_UPGRADED = "stax.qualityUpgraded"
+const val EXTRA_QUALITY_UPGRADED = "bitchord.qualityUpgraded"
 
 /** Whether this item was selected from a music-video row, even after conversion. */
 val MediaItem.isVideoOrigin: Boolean
@@ -879,7 +878,7 @@ fun Song.toMediaItem(): MediaItem {
         // resolves it — see [SourceResolver.substituteForYouTube] — and that
         // match is made on them, which the loader thread has no other way to
         // reach.
-        else -> "stax://watch?v=$videoId${matchQuery()}"
+        else -> "bitchord://watch?v=$videoId${matchQuery()}"
     }
     return MediaItem.Builder()
         .setMediaId(videoId)
@@ -982,7 +981,7 @@ fun Song.toDirectYouTubeMediaItem(): MediaItem =
         .build()
 
 private fun Song.directYouTubeUri(): String =
-    "stax://watch?v=$videoId${matchQuery()}&$DIRECT_YOUTUBE_PARAMETER=1&q=original"
+    "bitchord://watch?v=$videoId${matchQuery()}&$DIRECT_YOUTUBE_PARAMETER=1&q=original"
 
 /**
  * Whether there is a YouTube upload behind this song to go back *to* — the

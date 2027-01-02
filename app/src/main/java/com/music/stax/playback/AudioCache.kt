@@ -15,6 +15,7 @@ import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
+import androidx.media3.datasource.cache.CacheDataSink
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.datasource.cache.CacheWriter
@@ -69,13 +70,13 @@ import kotlin.coroutines.coroutineContext
  * expire within hours, and differ between resolves of the same track, so
  * keying on them would cache every track afresh on every play. Because
  * [CacheDataSource] sits *outside* the resolving data source it sees the
- * original `stax://watch?v=<id>` request, and a cache hit never resolves a
+ * original `bitchord://watch?v=<id>` request, and a cache hit never resolves a
  * URL at all.
  */
 @UnstableApi
 object AudioCache {
 
-    private const val TAG = "Stax"
+    private const val TAG = "BitChord"
 
     /**
      * The disk budget, straight from [AppSettings] — 512MB by default, roughly
@@ -112,6 +113,17 @@ object AudioCache {
      * as that question can be asked, not to be worth anything on its own.
      */
     private const val LOCK_PROBE_BYTES = 64L * 1024
+
+    /**
+     * How much a cache writer holds before committing it to disk where other
+     * readers can see it. Media3's default is 5 MiB — more than most whole
+     * songs here — so a track the player was preloading stayed invisible for
+     * as long as its paused load kept the entry open: Automix's analyzer saw
+     * nothing cached, its own fetch lost the entry's lock and wrote nothing,
+     * and the next song sat on "waiting" until a seek dropped the preload and
+     * the bytes were finally committed. At 1 MiB they show up as they arrive.
+     */
+    private const val FRAGMENT_BYTES = 1L * 1024 * 1024
 
     /**
      * How far into a rendition [cachedPrefixBytes] looks when its real length
@@ -425,7 +437,7 @@ object AudioCache {
      * read-ahead builds the same URI, so both land on one cache entry.
      */
     /**
-     * Marks a read made for the Stax watch app. Its streams are capped below
+     * Marks a read made for the BitChord watch app. Its streams are capped below
      * lossless — see [AppSettings.streamCeilingOverride] — and so are kept apart
      * from this phone's own: a lossless file cached by the phone must never be
      * what the watch is handed, and the other way round.
@@ -553,7 +565,7 @@ object AudioCache {
      * resolved at all.
      */
     fun originOf(uri: Uri): Origin? {
-        if (!::cache.isInitialized || uri.scheme != "stax") return null
+        if (!::cache.isInitialized || uri.scheme != "bitchord") return null
         val key = keyFactory.buildCacheKey(DataSpec(uri))
         return runCatching { cache.getContentMetadata(key).get(META_ORIGIN, null as String?) }
             .getOrNull()
@@ -729,7 +741,7 @@ object AudioCache {
         if (playedIds.size > MAX_NOTED_SONGS) playedIds.clear()
         playedIds += song.videoId
         noteSongs(listOf(song))
-        if (!::cache.isInitialized || uri?.scheme != "stax") return
+        if (!::cache.isInitialized || uri?.scheme != "bitchord") return
         scope.launch {
             val key = keyFactory.buildCacheKey(DataSpec(uri))
             runCatching {
@@ -748,7 +760,7 @@ object AudioCache {
      * Tags the cache entry [spec] is filling with who is serving it.
      *
      * Called from the player's resolving data source, the one place where the
-     * `stax://` request and the real stream URL it resolved to are both in
+     * `bitchord://` request and the real stream URL it resolved to are both in
      * hand — see PlaybackService. [CacheDataSource] has already put the cache
      * key it is writing under into [DataSpec.key], so the tag lands on exactly
      * the entry being filled, whichever rendition that is.
@@ -759,7 +771,7 @@ object AudioCache {
      */
     fun recordServed(spec: DataSpec, servedUrl: String) {
         if (!::cache.isInitialized) return
-        if (spec.uri.scheme != "stax") return
+        if (spec.uri.scheme != "bitchord") return
         val mediaId = mediaIdIn(spec.uri) ?: return
         val key = spec.key ?: keyFactory.buildCacheKey(spec)
         val origin = originOf(spec.uri, mediaId, servedUrl)
@@ -1036,7 +1048,7 @@ object AudioCache {
         // No upstream factory, so anything not on disk fails rather than streams.
         val source = CacheDataSource.Factory().setCache(cache).createDataSource()
         val spec = DataSpec.Builder()
-            .setUri(Uri.parse("stax://cache"))
+            .setUri(Uri.parse("bitchord://cache"))
             .setKey(copy.key)
             .setPosition(0)
             .setLength(copy.length)
@@ -1240,7 +1252,7 @@ object AudioCache {
      * way on a direct-mode miss.
      */
     private fun settleDirectEntry(uri: Uri) {
-        if (uri.scheme != "stax" || uri.authority != "watch") return
+        if (uri.scheme != "bitchord" || uri.authority != "watch") return
         val videoId = uri.getQueryParameter("v") ?: return
         // A rendition of its own (an upgrade, a revert), the watch's capped
         // copy and Automix's Opus are none of this: each has its own entry.
@@ -1300,8 +1312,12 @@ object AudioCache {
             .onFailure { TrackLog.d(TAG, "cache entry $key still in use: ${it.message}", about = videoId) }
     }
 
+    /** Commits every [FRAGMENT_BYTES], so what one reader writes another can read soon after. */
+    private fun cacheSink() = CacheDataSink.Factory().setCache(cache).setFragmentSize(FRAGMENT_BYTES)
+
     private fun cacheFactory(upstream: DataSource.Factory) = CacheDataSource.Factory()
         .setCache(cache)
+        .setCacheWriteDataSinkFactory(cacheSink())
         .setUpstreamDataSourceFactory(upstream)
         .setCacheKeyFactory(keyFactory)
         // A cache write that fails (full disk, evicted mid-write) should drop
@@ -1328,6 +1344,7 @@ object AudioCache {
      */
     private fun readAheadCacheFactory(upstream: DataSource.Factory) = CacheDataSource.Factory()
         .setCache(cache)
+        .setCacheWriteDataSinkFactory(cacheSink())
         .setUpstreamDataSourceFactory(upstream)
         .setCacheKeyFactory(keyFactory)
 
@@ -1360,6 +1377,7 @@ object AudioCache {
         val upstream = upstreamFactory ?: return null
         val factory = CacheDataSource.Factory()
             .setCache(cache)
+            .setCacheWriteDataSinkFactory(cacheSink())
             .setUpstreamDataSourceFactory(upstream)
             .setCacheKeyFactory { videoId }
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
@@ -1466,7 +1484,7 @@ object AudioCache {
                 // earlier play: the player reads that head straight off disk,
                 // and the pin would then stream the substitute after it. That
                 // track's way up is the second look — see [heldByYouTube].
-                val youTubeFilled = heldByYouTube(cacheKeyOf(Uri.parse("stax://watch?v=$next")))
+                val youTubeFilled = heldByYouTube(cacheKeyOf(Uri.parse("bitchord://watch?v=$next")))
                 val warmed = if (substitutable && target != null && !pinnedToYouTube && !youTubeFilled) {
                     runCatching { SourceResolver.prefetchSubstitute(target) }
                         .onFailure { TrackLog.d(TAG, "warm-up substitute failed for $next: ${it.message}", about = next) }
@@ -1483,7 +1501,12 @@ object AudioCache {
                     launch(TrackLog.about(next)) {
                         delay(PREFETCH_DELAY_MS)
                         fetch(next, 0, PRELOAD_BYTES)
-                        fetchWhole(next)
+                        // The playing track's own copy goes first while it is
+                        // still filling: that is the one that has to survive a
+                        // dropped connection, and two full-track downloads
+                        // would split the connection between them. The next
+                        // track still gets its head preload above.
+                        if (!SmartTrackBuffer.holdsBandwidthForCurrentTrack()) fetchWhole(next)
                     }
                 }
                 launch {
@@ -1551,14 +1574,17 @@ object AudioCache {
                     // rest streamed after it — see [settleDirectEntry]. The
                     // Opus goes first, or the addon is not pinned at all and
                     // playback's own open settles it.
-                    val key = cacheKeyOf(Uri.parse("stax://watch?v=$id"))
+                    val key = cacheKeyOf(Uri.parse("bitchord://watch?v=$id"))
                     if (addon != null && heldByYouTube(key)) dropYouTubeEntry(key, id)
                     if (addon != null && heldByYouTube(key)) return@launch
                     StreamChoice.remember(id, stream, substituted = addon != null)
                     if (addon == null) DirectSourceGate.startedOnYouTube(id, upcoming.target)
                 }
             }
-            fetch(id, 0, PRELOAD_BYTES)
+            val chosen = StreamChoice.of(id)
+            if (chosen == null || !com.music.stax.playback.StreamContainer.isManifest(chosen.url)) {
+                fetch(id, 0, PRELOAD_BYTES)
+            }
         }
     }
 
@@ -1574,7 +1600,7 @@ object AudioCache {
      * [target] is what a cross-source match is made on, and read-ahead cannot
      * reach it any other way: it runs for tracks that are not the current item,
      * so the session's metadata is the wrong track's, and the plain
-     * `stax://watch?v=…` URI it builds for itself carries an id and nothing
+     * `bitchord://watch?v=…` URI it builds for itself carries an id and nothing
      * else. It rides along from the queue instead — see
      * [PlaybackService.prefetchAround][com.music.stax.playback.PlaybackService].
      */
@@ -1874,7 +1900,7 @@ object AudioCache {
      * "openable with exactly these bytes".
      */
     private fun alignmentPrefixBytes(videoId: String): Long {
-        val watch = Uri.parse("stax://watch?v=$videoId")
+        val watch = Uri.parse("bitchord://watch?v=$videoId")
         val opus = Uri.parse(AutomixAnalysisSource.opusUri(videoId))
         val renditions = renditionsOf(watch)
         val sameSource = renditions
@@ -1951,7 +1977,7 @@ object AudioCache {
                     // regardless.
                     pull(
                         videoId,
-                        Uri.parse("stax://watch?v=$videoId"),
+                        Uri.parse("bitchord://watch?v=$videoId"),
                         0,
                         want,
                         /* pinKey = */ false,
@@ -2351,7 +2377,7 @@ object AudioCache {
      * from a track played earlier, or skipped back to — costs only the rest.
      */
     private suspend fun fetch(videoId: String, position: Long, length: Long) =
-        fetch(videoId, Uri.parse("stax://watch?v=$videoId"), position, length)
+        fetch(videoId, Uri.parse("bitchord://watch?v=$videoId"), position, length)
 
     /**
      * [pinKey] forces the write to land under [cacheKey] instead of wherever

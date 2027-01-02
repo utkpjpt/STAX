@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.music.stax.data.model.QueueEntryIdentity
 import com.music.stax.data.model.Song
 import com.music.stax.sharedui.resources.*
-import com.music.stax.ui.icons.StaxIcons
+import com.music.stax.ui.icons.BitChordIcons
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
@@ -172,14 +172,14 @@ internal fun QueueSelectionBar(
         ) {
             // Capped so the three actions stay grouped on tablets and unfolded foldables.
             Row(Modifier.widthIn(max = 520.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                BulkActionButton(StaxIcons.Plus, stringResource(Res.string.queue_add_to_playlist), enabled) {
+                BulkActionButton(BitChordIcons.Plus, stringResource(Res.string.queue_add_to_playlist), enabled) {
                     run { onAction(songs, QueueBulkAction.PLAYLIST) }
                 }
                 BulkActionButton(Icons.Rounded.Delete, stringResource(Res.string.queue_selection_remove), enabled) {
                     val identities = selectedQueueEntryIdentities(selected, timeline)
                     run { onRemoveSelected(identities); true }
                 }
-                BulkActionButton(StaxIcons.Download, stringResource(Res.string.queue_download), enabled) {
+                BulkActionButton(BitChordIcons.Download, stringResource(Res.string.queue_download), enabled) {
                     run { onAction(songs, QueueBulkAction.DOWNLOAD) }
                 }
             }

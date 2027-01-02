@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 Stax Project
+ * Copyright (C) 2026 BitChord Project
  *
  * Adapted in part from Mornye (https://github.com/mornyeapp/Mornye),
  * android/app/src/main/kotlin/com/zarz/mornye/UsbDirectPlayback.kt,
@@ -78,7 +78,7 @@ internal object UsbDirectDevices {
         if (appContext != null) return
         val app = context.applicationContext
         appContext = app
-        volumePrefs = app.getSharedPreferences("stax_usb_volume", Context.MODE_PRIVATE)
+        volumePrefs = app.getSharedPreferences("bitchord_usb_volume", Context.MODE_PRIVATE)
         permissionAction = "${app.packageName}.USB_AUDIO_PERMISSION"
         val filter = IntentFilter(permissionAction).apply {
             addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)

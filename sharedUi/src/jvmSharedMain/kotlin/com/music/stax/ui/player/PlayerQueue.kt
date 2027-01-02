@@ -112,7 +112,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Velocity
 import coil3.compose.AsyncImage
 import com.music.stax.ui.components.thumbnailBorder
-import com.music.stax.ui.icons.StaxIcons
+import com.music.stax.ui.icons.BitChordIcons
 import com.music.stax.data.model.PlaybackSourceType
 import com.music.stax.data.model.QueueEntryIdentity
 import com.music.stax.data.model.QueueTier
@@ -1062,7 +1062,12 @@ private fun QueueSourceHeading(
                 QueueHeadingText(
                     text = stringResource(Res.string.queue_continue_playing),
                     width = width,
-                    style = MaterialTheme.typography.titleLarge,
+                    // The title's weight at the subtitle's size, so the two read as one block.
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = MaterialTheme.typography.bodyMedium.fontSize,
+                        lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
+                        letterSpacing = MaterialTheme.typography.bodyMedium.letterSpacing,
+                    ),
                     color = Color.White,
                     reduceAnimation = reduceAnimation,
                     maxLines = 2,
@@ -1205,7 +1210,7 @@ private fun StandaloneAutoplayHeading(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            StaxIcons.Infinity,
+            BitChordIcons.Infinity,
             contentDescription = null,
             tint = Color.White.copy(alpha = 0.75f),
             modifier = Modifier.size(18.dp),

@@ -5,14 +5,12 @@ import android.os.SystemClock
 import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.Network
-import com.music.stax.StaxApplication
+import com.music.stax.BitChordApplication
 import com.music.stax.BuildConfig
 import com.music.stax.auth.EncryptedPrefs
 import com.music.stax.data.Http
 import com.music.stax.data.DebugLog as Log
-import com.music.stax.data.model.Song
 import com.music.stax.data.settings.AppSettings
-import com.music.stax.data.spotify.LocalPlaylistStore
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -710,33 +708,6 @@ object ListenTogether {
             normalizedSaved
         } else {
             defaultServer
-        }
-
-        // Keep the live collaborative playlist in sync whenever the room queue updates.
-        scope.launch {
-            var lastSyncedKey: Pair<String, Long>? = null
-            _state.collect { s ->
-                val partyCode = s.code ?: return@collect
-                if (!AppSettings.collabPlaylistEnabled.value) return@collect
-                val key = partyCode to s.queue.seq
-                if (key == lastSyncedKey) return@collect
-                val songs = s.queue.items.filter { !it.fromAutoplay }.ifEmpty { s.queue.items }.map { track ->
-                    Song(
-                        videoId = track.videoId,
-                        title = track.title,
-                        artist = track.artist,
-                        thumbnailUrl = track.thumbnailUrl,
-                    )
-                }
-                if (songs.isNotEmpty()) {
-                    lastSyncedKey = key
-                    LocalPlaylistStore.upsertCollaborativePlaylist(
-                        roomCode = partyCode,
-                        title = "Jam · $partyCode",
-                        songs = songs,
-                    )
-                }
-            }
         }
 
         val code = prefs.getString(KEY_CODE, null)
@@ -1533,7 +1504,7 @@ object ListenTogether {
         nickname: String = nickname(),
         serverBase: String = activePartyServerBase ?: resolveHttpBase(effectiveIdleServerBase()),
     ): Identity? {
-        val store = StaxApplication.authStore
+        val store = BitChordApplication.authStore
         if (!store.isSignedIn) return null
         val account = store.activeSession ?: return null
         val profile = account.profiles.firstOrNull { it.profileId == account.activeProfileId }
@@ -1819,7 +1790,7 @@ object ListenTogether {
     const val CODE_LENGTH = 6
 
     private const val TAG = "ListenTogether"
-    private const val PREFS = "stax_listen_together"
+    private const val PREFS = "bitchord_listen_together"
     private const val KEY_SERVER = "server_url"
 
     /** What a redacted address reads as. Not a hostname, so it cannot be resolved back. */
@@ -1832,7 +1803,7 @@ object ListenTogether {
     private const val KEY_TOKEN = "party_token"
     private const val KEY_DEVICE = "device_id"
     private const val KEY_PSEUDONYM_SECRET = "pseudonym_secret"
-    private const val SECRET_PREFS = "stax_party_secret"
+    private const val SECRET_PREFS = "bitchord_party_secret"
     private const val KEY_NICKNAME = "party_nickname"
     private const val KEY_KICKED = "party_kicked_until"
 

@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
  * null — a miss is the normal answer.
  */
 @Composable
-internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
+fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
     val canvasEnabled by PlayerSettings.animatedCanvas.collectAsStateWithLifecycle()
     val canvasOverCellular by PlayerSettings.canvasOverCellular.collectAsStateWithLifecycle()
     val disableSpotifyCanvas by PlayerSettings.disableSpotifyCanvas.collectAsStateWithLifecycle()
@@ -148,8 +148,7 @@ internal class PlayerArtwork(
 
     /** This cover's memory-cache entry, once it has been drawn. */
     private var shown: MemoryCache.Key? = null
-    internal var decodedCover by mutableStateOf<DecodedAutoMixCover?>(null)
-        private set
+    private var decodedCover: DecodedAutoMixCover? = null
     private var decodedDuringMix: Long? = null
 
     fun decodedCoverBefore(generation: Long): DecodedAutoMixCover? =

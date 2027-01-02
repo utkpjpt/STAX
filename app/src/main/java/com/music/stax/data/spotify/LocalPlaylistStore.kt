@@ -17,7 +17,7 @@ data class LocalPlaylist(
 }
 
 object LocalPlaylistStore {
-    private const val PREF_NAME = "stax_local_playlists"
+    private const val PREF_NAME = "bitchord_local_playlists"
     private const val KEY_PLAYLISTS = "playlists_json"
 
     private lateinit var prefs: SharedPreferences
@@ -65,19 +65,6 @@ object LocalPlaylistStore {
 
     fun savePlaylist(title: String, songs: List<Song>): LocalPlaylist {
         val id = "sp_local_" + System.currentTimeMillis()
-        val playlist = LocalPlaylist(id = id, title = title, songs = songs)
-        val updated = listOf(playlist) + _playlists.value.filterNot { it.id == id }
-        _playlists.value = updated
-        persist(updated)
-        return playlist
-    }
-
-    /**
-     * Creates or updates the live collaborative playlist for Listen Together [roomCode].
-     * Uses a deterministic id so real-time room queue updates keep the same playlist current.
-     */
-    fun upsertCollaborativePlaylist(roomCode: String, title: String, songs: List<Song>): LocalPlaylist {
-        val id = "collab_${roomCode.lowercase()}"
         val playlist = LocalPlaylist(id = id, title = title, songs = songs)
         val updated = listOf(playlist) + _playlists.value.filterNot { it.id == id }
         _playlists.value = updated

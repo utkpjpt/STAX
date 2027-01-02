@@ -56,7 +56,7 @@ val listenTogetherServer: String = (
 /*
  * The service that checks this app's hardware key attestation and issues addon
  * tokens. See AddonAuth. Set ADDON_AUTH_SERVER in local.properties (CI: the
- * ADDON_AUTH_SERVER secret); left out, addons that ask for Stax auth don't
+ * ADDON_AUTH_SERVER secret); left out, addons that ask for BitChord auth don't
  * work in the build. A fork that points this at its own server gains nothing:
  * addons only trust tokens signed by the official service's key.
  */
@@ -66,11 +66,11 @@ val addonAuthServer: String = (
         ?: ""
     ).trim().trimEnd('/')
 if (addonAuthServer.isEmpty()) {
-    logger.warn("ADDON_AUTH_SERVER is not set (local.properties): addons that ask for Stax auth won't work in this build.")
+    logger.warn("ADDON_AUTH_SERVER is not set (local.properties): addons that ask for BitChord auth won't work in this build.")
 }
 
 // See the root build.gradle.kts: one version for the phone and its watch app.
-val betaSuffix = rootProject.extra["staxBetaSuffix"] as String
+val betaSuffix = rootProject.extra["bitchordBetaSuffix"] as String
 
 android {
     namespace = "com.music.stax"
@@ -91,8 +91,8 @@ android {
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
         targetSdk = 36
-        versionCode = rootProject.extra["staxVersionCode"] as Int
-        versionName = rootProject.extra["staxVersionName"] as String
+        versionCode = rootProject.extra["bitchordVersionCode"] as Int
+        versionName = rootProject.extra["bitchordVersionName"] as String
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -112,15 +112,15 @@ android {
         // Which release assets are this app's: the phone and TV APKs ship in
         // the same GitHub release, told apart by file name. See
         // AppUpdateChecker.apkAssetUrl.
-        buildConfigField("String", "UPDATE_APK_PREFIX", "\"Stax-\"")
+        buildConfigField("String", "UPDATE_APK_PREFIX", "\"STAX-\"")
     }
 
     splits {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a")
-            isUniversalApk = false
+            include("armeabi-v7a", "arm64-v8a", "x86_64")
+            isUniversalApk = true
         }
     }
 
@@ -145,7 +145,7 @@ android {
         create("dev") {
             dimension = "env"
             applicationId = "com.dev.stax"
-            resValue("string", "app_name", "Stax Dev")
+            resValue("string", "app_name", "BitChord Dev")
         }
         create("prod") {
             dimension = "env"
@@ -406,8 +406,12 @@ dependencies {
     // ---- Discord Rich Presence: the gateway is a WebSocket, so Ktor needs the plugin ----
     implementation("io.ktor:ktor-client-websockets:3.5.2")
 
+    // ---- BitChord Connect: the phone is the WebSocket server the desktop app dials ----
+    implementation("io.ktor:ktor-server-cio:3.5.2")
+    implementation("io.ktor:ktor-server-websockets:3.5.2")
+
     // ---- YouTube stream extraction: live-benchmarked client catalog + cipher tiers ----
-    implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.13.2")
+    implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.14.0")
 
     // ---- Stream resolution: NewPipe solves YouTube's signature + `n` throttling ----
     // Pinned to v0.26.3, not the newer v0.26.4: v0.26.4's player-JS parser fails with
@@ -451,7 +455,7 @@ dependencies {
     // ---- Casting: Google Cast sender + the route discovery it sits on ----
     // The framework and the router only. media3-cast is left out on purpose:
     // its CastPlayer hands the receiver whatever URI a MediaItem carries, and
-    // ours are `stax://` addresses that only the service's resolver can
+    // ours are `bitchord://` addresses that only the service's resolver can
     // turn into a real stream — see [com.music.stax.playback.cast.CastPlayback].
     implementation("com.google.android.gms:play-services-cast-framework:22.2.0")
     implementation("androidx.mediarouter:mediarouter:1.8.1")
@@ -469,7 +473,7 @@ dependencies {
     // Opens the watch app after an update, so its install prompt is on screen.
     implementation("androidx.wear:wear-remote-interactions:1.1.0")
 
-    // ---- "Stax for Wear OS": the first install onto a watch ----
+    // ---- "BitChord for Wear OS": the first install onto a watch ----
     // Without the Play Store only ADB can install on a watch, so this phone is
     // the ADB client, over the watch's Wireless debugging — see WatchInstaller.
     // GPL-3.0/Apache-2.0 dual-licensed. Its own BouncyCastle (jdk15to18) is the
@@ -527,7 +531,7 @@ val verifyDevInstall = tasks.register("verifyDevInstall") {
 tasks.matching { it.name == "installDevDebug" }.configureEach { finalizedBy(verifyDevInstall) }
 
 /*
- * The watch app rides inside the phone app, so "Stax for Wear OS" in
+ * The watch app rides inside the phone app, so "BitChord for Wear OS" in
  * Settings can put it on a watch — or update it — with no computer involved.
  *
  * Each phone variant carries the watch build of the same flavor *and* build
@@ -536,7 +540,7 @@ tasks.matching { it.name == "installDevDebug" }.configureEach { finalizedBy(veri
  * all. A SHA-256 travels with it, so the phone can tell the watch's build from
  * the one it carries even when the version numbers match.
  *
- * Costs a watch build per phone build; -Pstax.bundleWear=false skips it
+ * Costs a watch build per phone build; -Pbitchord.bundleWear=false skips it
  * for a quick local iteration (Settings then offers no install).
  */
 abstract class BundleWearApk : DefaultTask() {
@@ -553,7 +557,7 @@ abstract class BundleWearApk : DefaultTask() {
         out.mkdirs()
         val apk = apks.asFileTree.matching { include("*.apk") }.files.singleOrNull()
             ?: throw GradleException("Expected exactly one watch APK in ${apks.files}")
-        val target = out.resolve("StaxWear.apk")
+        val target = out.resolve("BitChordWear.apk")
         apk.copyTo(target, overwrite = true)
         val digest = MessageDigest.getInstance("SHA-256")
         target.inputStream().use { input ->
@@ -564,11 +568,11 @@ abstract class BundleWearApk : DefaultTask() {
                 digest.update(buffer, 0, read)
             }
         }
-        out.resolve("StaxWear.sha256").writeText(digest.digest().joinToString("") { "%02x".format(it) })
+        out.resolve("BitChordWear.sha256").writeText(digest.digest().joinToString("") { "%02x".format(it) })
     }
 }
 
-if (providers.gradleProperty("stax.bundleWear").orNull != "false" && findProject(":wearos") != null) {
+if (providers.gradleProperty("bitchord.bundleWear").orNull != "false" && findProject(":wearos") != null) {
     androidComponents.onVariants { variant ->
         val flavor = variant.productFlavors.firstOrNull { it.first == "env" }?.second ?: return@onVariants
         val type = variant.buildType ?: return@onVariants

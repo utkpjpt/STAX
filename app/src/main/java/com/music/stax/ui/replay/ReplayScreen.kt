@@ -62,7 +62,7 @@ import com.music.stax.data.stats.ArtistFacts
 import com.music.stax.data.stats.ReplayPeriod
 import com.music.stax.data.stats.ReplaySummary
 import com.music.stax.ui.components.PAGE_GUTTER
-import com.music.stax.ui.icons.StaxIcons
+import com.music.stax.ui.icons.BitChordIcons
 import com.music.stax.ui.player.MeshGradientBackground
 import com.music.stax.ui.player.rememberArtworkColors
 import com.music.stax.ui.theme.AccentRed
@@ -193,7 +193,7 @@ fun ReplayScreen(
                         )
                     }
                     item("open") {
-                        ReplayActionRow(StaxIcons.Play, stringResource(R.string.play_your_replay), dark) {
+                        ReplayActionRow(BitChordIcons.Play, stringResource(R.string.play_your_replay), dark) {
                             onOpenStory(ReplayStoryPage.INTRO)
                         }
                     }
@@ -430,7 +430,7 @@ private fun ReplayActionRow(icon: ImageVector, label: String, dark: Boolean, onC
             modifier = Modifier.weight(1f),
         )
         Icon(
-            imageVector = StaxIcons.ChevronRight,
+            imageVector = BitChordIcons.ChevronRight,
             contentDescription = null,
             tint = textColor.copy(alpha = 0.5f),
             modifier = Modifier.size(16.dp),
@@ -616,7 +616,7 @@ private fun EmptyReplay(period: ReplayPeriod, dark: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
-            imageVector = StaxIcons.Clock,
+            imageVector = BitChordIcons.Clock,
             contentDescription = null,
             tint = emptyVariant,
             modifier = Modifier.size(44.dp),

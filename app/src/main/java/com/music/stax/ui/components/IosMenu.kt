@@ -102,13 +102,14 @@ data class IosMenuColors(
 
 private val DarkMenu = IosMenuColors(
     dark = true,
-    fill = Color(0xFF18181B),
-    rim = Color.White.copy(alpha = 0.22f),
-    // High contrast in dark mode over translucent liquid glass backdrop.
-    label = Color.White.copy(alpha = 0.96f),
-    secondaryLabel = Color.White.copy(alpha = 0.74f),
-    separator = Color.White.copy(alpha = 0.14f),
-    pressed = Color.White.copy(alpha = 0.14f),
+    fill = Color(0xFF1C1C1E),
+    rim = Color.White.copy(alpha = 0.10f),
+    // Below full strength for [additiveChrome], which both panels draw their
+    // rows through here: solid white would stay solid white under it.
+    label = Color.White.copy(alpha = 0.75f),
+    secondaryLabel = Color.White.copy(alpha = 0.60f),
+    separator = Color.White.copy(alpha = 0.10f),
+    pressed = Color.White.copy(alpha = 0.10f),
 )
 
 /** [DarkMenu] with "Disable blend effects" on: the rows laid over the frost at full strength again. */

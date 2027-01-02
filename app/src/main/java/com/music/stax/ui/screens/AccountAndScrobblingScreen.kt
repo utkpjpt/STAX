@@ -19,15 +19,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import com.music.stax.auth.CapturedSession
 import com.music.stax.ui.components.IosSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,7 +42,6 @@ fun AccountAndScrobblingScreen(
     account: Account?,
     channelName: String?,
     onSignIn: () -> Unit,
-    onSignInWithToken: (CapturedSession) -> Unit = {},
     onSwitchChannel: () -> Unit,
     onSignOut: () -> Unit,
     onOpenListenBrainzLogin: () -> Unit,
@@ -85,8 +76,6 @@ fun AccountAndScrobblingScreen(
     val discordRpcEnabled by AppSettings.discordRpcEnabled.collectAsStateWithLifecycle()
     val spotifyConnected by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
     val youtubePremiumAudio by AppSettings.youtubePremiumAudio.collectAsStateWithLifecycle()
-    var showTokenDialog by remember { mutableStateOf(false) }
-    var tokenInput by remember { mutableStateOf("") }
 
     Column(
         modifier = modifier
@@ -108,16 +97,6 @@ fun AccountAndScrobblingScreen(
                 onSignIn = onSignIn,
                 onClick = onSwitchChannel,
                 grouped = true,
-            )
-            FullWidthDivider()
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Rounded.Key,
-                title = stringResource(R.string.sign_in_with_token),
-                subtitle = stringResource(R.string.sign_in_with_token_subtitle),
-                onClick = {
-                    tokenInput = ""
-                    showTokenDialog = true
-                },
             )
             if (signedIn) {
                 FullWidthDivider()
@@ -430,78 +409,6 @@ fun AccountAndScrobblingScreen(
 
         Spacer(Modifier.height(24.dp))
     }
-
-    if (showTokenDialog) {
-        val parsed = remember(tokenInput) { parseGoogleTokenInput(tokenInput) }
-        AlertDialog(
-            onDismissRequest = { showTokenDialog = false },
-            title = { Text(stringResource(R.string.sign_in_with_token)) },
-            text = {
-                Column {
-                    Text(
-                        text = stringResource(R.string.sign_in_with_token_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = tokenInput,
-                        onValueChange = { tokenInput = it },
-                        placeholder = { Text("SAPISID=... or ***INNERTUBE COOKIE*** = ...") },
-                        minLines = 4,
-                        maxLines = 8,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = parsed != null,
-                    onClick = {
-                        parsed?.let {
-                            onSignInWithToken(it)
-                            showTokenDialog = false
-                        }
-                    },
-                ) {
-                    Text(stringResource(R.string.sign_in))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTokenDialog = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-        )
-    }
-}
-
-private fun parseGoogleTokenInput(raw: String): CapturedSession? {
-    val text = raw.trim()
-    if (text.isEmpty()) return null
-    val lines = text.lines()
-    val cookieLine = lines.firstOrNull { it.trimStart().startsWith("***INNERTUBE COOKIE***") }
-    val cookie = if (cookieLine != null) {
-        cookieLine.substringAfter("=").trim()
-    } else {
-        text
-    }
-    if (!cookie.contains("SAPISID=")) return null
-    val visitorData = lines
-        .firstOrNull { it.trimStart().startsWith("***VISITOR DATA***") }
-        ?.substringAfter("=")?.trim()?.takeIf { it.isNotEmpty() }
-    val dataSyncId = lines
-        .firstOrNull { it.trimStart().startsWith("***DATA SYNC ID***") }
-        ?.substringAfter("=")?.trim()?.takeIf { it.isNotEmpty() }
-    return CapturedSession(
-        cookie = cookie,
-        pageId = null,
-        dataSyncId = dataSyncId,
-        authUser = null,
-        visitorData = visitorData,
-        clientVersion = null,
-        loggedIn = true,
-    )
 }
 
 /** A hairline across the whole card, for setting a destructive row apart from the rows above it. */

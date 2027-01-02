@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 Stax Project
+ * Copyright (C) 2026 BitChord Project
  *
  * Adapted from Mornye (https://github.com/mornyeapp/Mornye),
  * android/app/src/main/kotlin/com/zarz/mornye/UsbBitPerfectPlugin.kt (UsbPcmPlayback),

@@ -73,8 +73,8 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
      * Whether this addon only answers the genuine app, so every request has to
      * carry [AddonAuth]'s token and proof.
      *
-     * Learned rather than configured: the manifest declares `staxAuth`, or
-     * a request comes back `401` with `WWW-Authenticate: Stax`. Until then
+     * Learned rather than configured: the manifest declares `bitchordAuth`, or
+     * a request comes back `401` with `WWW-Authenticate: BitChord`. Until then
      * nothing is sent, so an addon that never asked never sees a credential.
      */
     @Volatile
@@ -103,9 +103,9 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
             }
             if (!manifest.isPlayable) {
                 val declared = manifest.resources.joinToString(", ")
-                throw AddonException("This addon declares $declared — Stax needs search")
+                throw AddonException("This addon declares $declared — BitChord needs search")
             }
-            if (manifest.requiresStaxAuth) authRequired = true
+            if (manifest.requiresBitChordAuth) authRequired = true
             manifest
         }.recoverCatching { failure ->
             // A manifest 404 is not "no such track", it is "no addon here" —
@@ -283,7 +283,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
      *
      * Without it an addon holding an Atmos mix has no way to know it may serve
      * one, so it takes its default branch and sends stereo. That is the whole
-     * of why Stax never heard Atmos from an addon: not a detection bug —
+     * of why BitChord never heard Atmos from an addon: not a detection bug —
      * [AddonStream.isDolbyAtmos] reads every spelling an addon sends — but a
      * question that was never asked.
      *
@@ -369,7 +369,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
      * is precisely the miss the caller is equipped to handle and not something
      * to log as a fault.
      *
-     * A `401` carrying `WWW-Authenticate: Stax` is the addon asking for
+     * A `401` carrying `WWW-Authenticate: BitChord` is the addon asking for
      * [AddonAuth]. The request is sent again at once with credentials. If an
      * addon reports the token `expired` or `invalid_token`, one fresh token is
      * fetched and the request tried once more. Any other refusal is final and
@@ -383,7 +383,18 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
         var authAllowed = true
         var rejectedToken: String? = null
         while (true) {
-            (quietUntilMs - System.currentTimeMillis()).takeIf { it > 0 }?.let { delay(it) }
+            while (true) {
+                val waitMs = quietUntilMs - System.currentTimeMillis()
+                if (waitMs <= 0) break
+                // A cooldown longer than a caller can sensibly sit through is
+                // the addon saying "not now". Waiting it out inside the call
+                // would hold a track start or a search for up to a minute;
+                // failing like any other rate limit lets the caller move on to
+                // another source, and the cooldown still keeps every request
+                // off this addon until it ends.
+                if (waitMs > MAX_CALL_WAIT_MS) throw AddonUnavailable("This addon is rate limiting BitChord")
+                delay(waitMs)
+            }
 
             val auth = if (authRequired && authAllowed) authHeaders(currentUrl, rejectedToken) else emptyMap()
             val request = Request.Builder().url(currentUrl)
@@ -405,7 +416,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
                 } else {
                     val authChallenge = response.takeIf { it.code == 401 }
                         ?.header("WWW-Authenticate")
-                        ?.takeIf { it.trimStart().startsWith("Stax", ignoreCase = true) }
+                        ?.takeIf { it.trimStart().startsWith("BitChord", ignoreCase = true) }
                     when {
                         response.isSuccessful ->
                             return@withContext response.body?.string()?.takeIf { it.isNotBlank() }
@@ -427,7 +438,12 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
                         response.code == 404 -> throw AddonNotFound()
                         response.code >= 500 -> throw AddonUnavailable("HTTP ${response.code}")
                         response.code != 429 -> throw AddonException("HTTP ${response.code}")
-                        attempt >= MAX_RETRIES -> throw AddonUnavailable("This addon is rate limiting Stax")
+                        attempt >= MAX_RETRIES -> {
+                            val retryMs = retryAfterMs(response.header("Retry-After"), attempt)
+                            val next = System.currentTimeMillis() + retryMs
+                            if (next > quietUntilMs) quietUntilMs = next
+                            throw AddonUnavailable("This addon is rate limiting BitChord")
+                        }
                         else -> retryAfterMs(response.header("Retry-After"), attempt)
                     }
                 }
@@ -440,7 +456,8 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
                 continue
             }
             if (wait == RETRY_NOW) continue
-            quietUntilMs = System.currentTimeMillis() + wait
+            val next = System.currentTimeMillis() + wait
+            if (next > quietUntilMs) quietUntilMs = next
             attempt++
         }
         @Suppress("UNREACHABLE_CODE")
@@ -457,7 +474,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
         val parsed = url.toHttpUrlOrNull() ?: throw AddonException("Invalid addon URL")
         val loopback = parsed.host == "localhost" || parsed.host == "127.0.0.1" || parsed.host == "::1"
         if (!parsed.isHttps && !loopback) {
-            throw AddonException("This addon asks for Stax verification but isn't using HTTPS")
+            throw AddonException("This addon asks for BitChord verification but isn't using HTTPS")
         }
         return AddonAuth.headersFor(parsed.host, rejectedToken)
     }
@@ -472,10 +489,22 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
         runCatching { authHeaders(baseUrl, rejectedToken = null); Unit }
             .onFailure { if (it is CancellationException) throw it }
 
-    /** How long to wait after a 429, from the header when it sent one. */
+    /** How long to wait after a 429, supporting delta-seconds and HTTP-date headers. */
     private fun retryAfterMs(header: String?, attempt: Int): Long {
-        val stated = header?.trim()?.toDoubleOrNull()?.times(1000)?.toLong()
-        return (stated ?: (BACKOFF_BASE_MS shl attempt)).coerceIn(BACKOFF_BASE_MS, BACKOFF_CAP_MS)
+        val trimmed = header?.trim()
+        val delta = trimmed?.toDoubleOrNull()?.times(1000)?.toLong()
+        val httpDate = if (delta == null && !trimmed.isNullOrEmpty()) {
+            runCatching {
+                java.text.SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", java.util.Locale.US)
+                    .apply { timeZone = java.util.TimeZone.getTimeZone("GMT") }
+                    .parse(trimmed)?.time?.minus(System.currentTimeMillis())
+            }.getOrNull()
+        } else {
+            null
+        }
+        val stated = delta ?: httpDate
+        if (stated != null && stated >= 0) return stated.coerceAtMost(BACKOFF_CAP_MS)
+        return (BACKOFF_BASE_MS shl attempt).coerceIn(BACKOFF_BASE_MS, BACKOFF_CAP_MS)
     }
 
     // ── Lifecycle ─────────────────────────────────────────────────────────
@@ -513,7 +542,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
     private fun keyOf(vararg parts: String) = parts.joinToString("|") { "${it.length}:$it" }
 
     companion object {
-        private const val TAG = "Stax"
+        private const val TAG = "BitChord"
 
         /** The tiers [AddonSource][com.music.stax.data.sources.AddonSource] asks in. */
         const val TIER_LOSSLESS = "LOSSLESS"
@@ -606,12 +635,16 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
         /** [body]'s "send again now": an auth handshake, not back-pressure. */
         private const val RETRY_NOW = -1L
 
-        /** The `error="..."` parameter of a `WWW-Authenticate: Stax` challenge. */
+        /** The `error="..."` parameter of a `WWW-Authenticate: BitChord` challenge. */
         private val AUTH_ERROR = Regex("""error="([^"]*)"""")
         private const val BACKOFF_BASE_MS = 500L
-        private const val BACKOFF_CAP_MS = 8_000L
+        /** The longest cooldown recorded from a 429's `Retry-After`. */
+        private const val BACKOFF_CAP_MS = 60_000L
 
-        private val USER_AGENT = "Stax/v${com.music.stax.BuildConfig.VERSION_NAME}"
+        /** The longest a single call waits out a cooldown before giving up on this addon. */
+        private const val MAX_CALL_WAIT_MS = 8_000L
+
+        private val USER_AGENT = "BitChord/v${com.music.stax.BuildConfig.VERSION_NAME}"
 
         /**
          * What [probeSearch] asks for. Deliberately an ordinary word rather

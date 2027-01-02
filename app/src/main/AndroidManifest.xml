@@ -6,6 +6,8 @@
     <!-- Tells Wi-Fi from mobile data, so the matching quality ceiling applies. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- The lock screen player starts from the background when the screen turns off. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Saving a track to Music outlives the screen it was asked from. -->
@@ -74,10 +76,9 @@
     </queries>
 
     <application
-        android:name=".StaxApplication"
+        android:name=".BitChordApplication"
         android:allowBackup="true"
         android:appCategory="audio"
-        android:hardwareAccelerated="true"
         android:usesCleartextTraffic="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -86,7 +87,7 @@
         android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Stax"
+        android:theme="@style/Theme.BitChord"
         tools:targetApi="34">
 
         <!--
@@ -123,9 +124,9 @@
             android:resource="@xml/automotive_app_desc" />
         <meta-data
             android:name="com.google.android.gms.car.application.theme"
-            android:resource="@style/Theme.Stax.Car" />
+            android:resource="@style/Theme.BitChord.Car" />
         <!--
-          The Stax mark Android Auto tints onto its own surfaces, such as the
+          The BitChord mark Android Auto tints onto its own surfaces, such as the
           dashboard's media card; without it the card shows an empty square.
           The notification's silhouette is already the single-colour form it needs.
         -->
@@ -151,12 +152,25 @@
           uiMode is deliberately *not* in the list: a day/night change should
           still recreate the Activity so the theme is rebuilt from resources.
         -->
+        <!-- The lock screen player, over the keyguard in a task of its own so
+             closing it never shows the library while the phone is locked. -->
+        <activity
+            android:name=".ui.lockscreen.LockScreenActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:showWhenLocked="true"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:theme="@style/Theme.BitChord" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
-            android:theme="@style/Theme.Stax">
+            android:theme="@style/Theme.BitChord">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <!--
@@ -164,7 +178,7 @@
                   the assistant, Android Auto's media list and the OEM pickers
                   that put up "Complete action using" all ask for
                   MAIN/APP_MUSIC by name and list whoever answers — a launcher
-                  entry alone is not enough, which is why Stax was missing
+                  entry alone is not enough, which is why BitChord was missing
                   from that dialog while every other player on the device was in
                   it.
                 -->
@@ -198,10 +212,10 @@
               tapped anywhere on the device.
 
               Not autoVerify. Verification is a claim to *own* these domains,
-              which Stax doesn't — and on Android 12+ an app that has
+              which BitChord doesn't — and on Android 12+ an app that has
               verified them (the YouTube Music app itself) takes the link
               without a dialog either way. Declaring the filter is what puts
-              Stax in the "Open with" list once the user turns YT Music's
+              BitChord in the "Open with" list once the user turns YT Music's
               "Open supported links" off; the SEND filter below is the path
               that always works, because sharing asks rather than routing.
 
@@ -242,7 +256,7 @@
             </intent-filter>
 
             <!-- Public Listen Together invites. autoVerify makes a tap open
-                 Stax directly once the domain publishes its assetlinks
+                 BitChord directly once the domain publishes its assetlinks
                  association for the production signing certificate. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
@@ -250,7 +264,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="stax.kushagrasingh.in"
+                    android:host="bitchord.kushagrasingh.in"
                     android:pathPattern="/invite/......" />
             </intent-filter>
 
@@ -265,7 +279,7 @@
             </intent-filter>
 
             <!--
-              Share → Stax, from YT Music's own share sheet or from
+              Share → BitChord, from YT Music's own share sheet or from
               anywhere a link can be sent. The text is whatever the sending app
               wrote around the URL, so the URL is picked out of it rather than
               parsed whole.
@@ -634,7 +648,7 @@
         </service>
 
         <!--
-          Commands from the Stax watch app (wearos/). Exported because Play
+          Commands from the BitChord watch app (wearos/). Exported because Play
           services binds it; only messages from the same package and signing key
           on a paired watch are ever delivered, and only under this path.
         -->
@@ -645,7 +659,7 @@
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
                 <data
                     android:host="*"
-                    android:pathPrefix="/stax/command"
+                    android:pathPrefix="/bitchord/command"
                     android:scheme="wear" />
             </intent-filter>
             <!-- The watch's player reading a track through the phone. -->
@@ -653,7 +667,7 @@
                 <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
                 <data
                     android:host="*"
-                    android:pathPrefix="/stax/stream"
+                    android:pathPrefix="/bitchord/stream"
                     android:scheme="wear" />
             </intent-filter>
         </service>

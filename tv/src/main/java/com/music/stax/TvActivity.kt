@@ -13,10 +13,10 @@ import com.music.stax.playback.PlayerDeepLink
 import com.music.stax.playback.rememberMediaController
 import com.music.stax.playback.rememberPlayerState
 import com.music.stax.ui.MainViewModel
-import com.music.stax.ui.theme.StaxTheme
+import com.music.stax.ui.theme.BitChordTheme
 import com.music.stax.ui.tv.TvApp
 import com.music.stax.ui.tv.display.TvRefreshRateController
-import com.music.stax.ui.tv.theme.StaxTvTheme
+import com.music.stax.ui.tv.theme.BitChordTvTheme
 
 /**
  * Dedicated TV Activity for Android TV, Google TV, and Fire TV devices.
@@ -37,10 +37,10 @@ class TvActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
 
         setContent {
-            StaxTvTheme {
+            BitChordTvTheme {
                 // The phone's Material theme too, so the components shared with
                 // it (lyrics, mood sleeves) are set in SF Pro on its type scale.
-                StaxTheme(darkTheme = true) {
+                BitChordTheme(darkTheme = true) {
                     val mediaController = rememberMediaController()
                     val playerState = rememberPlayerState(mediaController)
 

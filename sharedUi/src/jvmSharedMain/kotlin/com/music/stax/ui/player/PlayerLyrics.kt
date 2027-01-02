@@ -142,7 +142,7 @@ import com.music.stax.data.lyrics.translationLanguageName
 import com.music.stax.ui.haptics.Haptic
 import com.music.stax.ui.haptics.Haptics
 import com.music.stax.ui.haptics.rememberHaptics
-import com.music.stax.ui.icons.StaxIcons
+import com.music.stax.ui.icons.BitChordIcons
 import com.music.stax.ui.rememberIsForeground
 import java.util.Locale
 import kotlin.math.PI
@@ -212,7 +212,7 @@ private fun voiceStyle(
  * it as far down as the panel does left the words ahead of the highlight hard
  * to read at a glance.
  */
-private const val UNSUNG_ALPHA = 0.36f
+private const val UNSUNG_ALPHA = 0.45f
 private const val UNSUNG_ALPHA_STRIP = 0.55f
 
 /**
@@ -232,7 +232,7 @@ private const val UNSUNG_ALPHA_STRIP = 0.55f
  * — so a line of quick syllables has no glow at all and a carried note lights
  * up letter by letter, which is where the light was always meant to come from.
  */
-private const val GLOW_ALPHA = 0.72f
+private const val GLOW_ALPHA = 0.62f
 
 /**
  * How far the bloom spreads off a letter. Tight, because it is a letter's worth
@@ -380,9 +380,7 @@ private val GAP_ROW_SPACING = 16.dp
  * only past that does the panel let go. The last entry stands for everything
  * further out, which is most of the list.
  */
-// Metrolist/MELORA-inspired focused lyric falloff: active line dominates clearly,
-// inactive lines step softly back so the eye locks straight onto the singing line.
-private val LINE_FALLOFF_ALPHA = floatArrayOf(1f, 0.48f, 0.30f, 0.18f, 0.10f)
+private val LINE_FALLOFF_ALPHA = floatArrayOf(1f, 0.8f, 0.7f, 0.58f, 0.46f)
 private val LINE_FALLOFF_BLUR = arrayOf(0.dp, 1.dp, 1.dp, 1.7.dp, 2.4.dp)
 
 /**
@@ -393,7 +391,7 @@ private val LINE_FALLOFF_BLUR = arrayOf(0.dp, 1.dp, 1.dp, 1.7.dp, 2.4.dp)
  * last entry is still a floor, not zero — the bottom of the screen stays
  * readable at a glance.
  */
-private val LINE_FALLOFF_ALPHA_PHONE = floatArrayOf(1f, 0.46f, 0.28f, 0.16f, 0.10f, 0.06f)
+private val LINE_FALLOFF_ALPHA_PHONE = floatArrayOf(1f, 0.74f, 0.6f, 0.48f, 0.4f, 0.34f)
 
 /**
  * The shape of the page the lyrics are going to fill.
@@ -426,7 +424,7 @@ private const val SKELETON_PERIOD_MS = 1_400
 private const val BROWSING_ALPHA = 0.8f
 
 /** The playing line sits at 1; the rest sit fractionally back from it. */
-private const val INACTIVE_SCALE = 0.86f
+private const val INACTIVE_SCALE = 0.98f
 
 /** A line under a finger dips, the way a button does. */
 private const val PRESSED_SCALE = 0.96f
@@ -1829,6 +1827,12 @@ internal fun LyricsPanel(
      * read from its top edge leaves most of the screen below the words.
      */
     centerFocus: Boolean = false,
+    /**
+     * Where the sung line's top is held, from the panel's top edge, when it is
+     * not centred. Null for the player's own spacing. The lock screen sets it
+     * to clear the deep fade it lays over the panel's top.
+     */
+    focusTop: Dp? = null,
     modifier: Modifier = Modifier,
 ) {
     val panelPlaying = isPlaying && active
@@ -2094,7 +2098,7 @@ internal fun LyricsPanel(
             top = if (centered) {
                 with(LocalDensity.current) { viewportHeight.toDp() } * 0.5f
             } else {
-                40.dp - GLOW_ROOM
+                (focusTop ?: 40.dp) - GLOW_ROOM
             },
             bottom = with(LocalDensity.current) { viewportHeight.toDp() } * 0.8f,
             start = PLAYER_GUTTER - GLOW_ROOM,
@@ -2259,15 +2263,15 @@ internal fun LyricsPanel(
                 val alignEnd = duet && line.alignment == LyricAlignment.End
                 val style = if (isSynced) {
                     MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = 38.sp,
-                        lineHeight = 46.sp,
+                        fontSize = 34.sp,
+                        lineHeight = 41.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
                 } else {
                     MaterialTheme.typography.headlineMedium.copy(
-                        fontSize = 34.sp,
-                        lineHeight = 42.sp,
+                        fontSize = 30.sp,
+                        lineHeight = 38.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
@@ -2930,7 +2934,7 @@ private fun CurrentLyricLine(
                 .padding(vertical = 4.dp),
         ) {
             Icon(
-                imageVector = StaxIcons.Instrumental,
+                imageVector = BitChordIcons.Instrumental,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(16.dp),
@@ -2946,7 +2950,7 @@ private fun CurrentLyricLine(
             )
             Spacer(Modifier.width(6.dp))
             Icon(
-                imageVector = StaxIcons.ChevronRight,
+                imageVector = BitChordIcons.ChevronRight,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = 0.5f),
                 modifier = Modifier.size(14.dp),
@@ -3012,7 +3016,7 @@ private fun CurrentLyricLine(
     ) {
         if (instrumental) {
             Icon(
-                imageVector = StaxIcons.Instrumental,
+                imageVector = BitChordIcons.Instrumental,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(16.dp),
@@ -3126,7 +3130,7 @@ private fun CurrentLyricLine(
             Spacer(Modifier.width(6.dp))
             // Disclosure hint: this strip opens the full lyrics screen.
             Icon(
-                imageVector = StaxIcons.ChevronRight,
+                imageVector = BitChordIcons.ChevronRight,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = 0.5f),
                 modifier = Modifier.size(14.dp),
@@ -3134,7 +3138,7 @@ private fun CurrentLyricLine(
         } else {
             Spacer(Modifier.width(6.dp))
             Icon(
-                imageVector = StaxIcons.ChevronRight,
+                imageVector = BitChordIcons.ChevronRight,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = 0.5f),
                 modifier = Modifier

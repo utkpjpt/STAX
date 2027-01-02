@@ -15,7 +15,7 @@ import java.util.Locale
  * `HlsMediaSource`. What it will not do is work out which of those to build
  * after the fact: `DefaultMediaSourceFactory` chooses off the [MediaItem]
  * before a byte is fetched, and this app's playback URIs are
- * `stax://watch?v=…` and `stax://source?…`. Neither carries an
+ * `bitchord://watch?v=…` and `bitchord://source?…`. Neither carries an
  * extension to infer from, so the choice defaults to a progressive source — and
  * a progressive source handed a manifest fails on the only error it can raise:
  * it offers the XML to every extractor it has and none of them can sniff it.
@@ -57,7 +57,7 @@ object StreamContainer {
      * does not send the item back through `DefaultMediaSourceFactory` to build
      * a DASH source.
      *
-     * The marker changes only the app's virtual `stax://` URI. The resolver
+     * The marker changes only the app's virtual `bitchord://` URI. The resolver
      * ignores it, and [AudioCache] keys YouTube tracks from `v`/`q` and source
      * tracks from `s`/`t`, so it neither changes the real stream selected nor
      * invents another cache rendition. Its sole job is to make Media3 construct
@@ -146,7 +146,7 @@ object StreamContainer {
      * What each track was last actually served, keyed by media id.
      *
      * The resolving data source is the only place that knows: everything above
-     * it sees `stax://…` and everything below it sees bytes. Recorded on
+     * it sees `bitchord://…` and everything below it sees bytes. Recorded on
      * every resolve rather than only the interesting ones, so the entry is
      * never a stale claim about a track that has since moved to another source
      * — last write wins, and the last write is what is playing.
@@ -166,6 +166,11 @@ object StreamContainer {
      * if it is not being served a manifest.
      */
     fun manifestServing(mediaId: String): String? = serving[mediaId]?.let(::manifestMimeOf)
+
+    internal fun hasManifestReopenMarker(uri: String): Boolean =
+        uri.substringBefore('#').substringAfter('?', "").splitToSequence('&').any { parameter ->
+            parameter == "$REOPEN_PARAMETER=dash" || parameter == "$REOPEN_PARAMETER=hls"
+        }
 
     private const val REOPEN_PARAMETER = "manifest_reopen"
     private const val MAX_REMEMBERED = 64

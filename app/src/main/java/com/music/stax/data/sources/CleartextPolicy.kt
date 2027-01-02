@@ -6,7 +6,7 @@ import com.music.stax.data.sources.module.ModuleSandboxPolicy
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
- * Whether Stax will send plain HTTP to [url]'s host, for the addresses a
+ * Whether BitChord will send plain HTTP to [url]'s host, for the addresses a
  * person types in themselves: addons, WebDAV, a Resonance server.
  *
  * The manifest allows cleartext, because Android's network-security config

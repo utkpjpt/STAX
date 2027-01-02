@@ -77,7 +77,7 @@ import com.music.stax.data.model.Song
 import com.music.stax.data.model.UserPlaylist
 import com.music.stax.data.model.artworkAt
 import com.music.stax.ui.components.thumbnailBorder
-import com.music.stax.ui.icons.StaxIcons
+import com.music.stax.ui.icons.BitChordIcons
 import java.util.Locale
 import kotlinx.coroutines.launch
 
@@ -207,7 +207,7 @@ fun PlaylistPickerSheet(
                 )
 
                 ActionRow(
-                    icon = StaxIcons.Plus,
+                    icon = BitChordIcons.Plus,
                     label = stringResource(R.string.new_playlist),
                     onClick = { creating = true },
                 )

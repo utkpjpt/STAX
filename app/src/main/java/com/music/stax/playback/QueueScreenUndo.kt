@@ -8,11 +8,11 @@ const val ACTION_QUEUE_REMOVE_WITH_UNDO = "com.music.stax.action.QUEUE_REMOVE_WI
 const val ACTION_QUEUE_REMOVE_ENTRIES_WITH_UNDO = "com.music.stax.action.QUEUE_REMOVE_ENTRIES_WITH_UNDO"
 const val ACTION_QUEUE_CLEAR_WITH_UNDO = "com.music.stax.action.QUEUE_CLEAR_WITH_UNDO"
 const val ACTION_QUEUE_UNDO = "com.music.stax.action.QUEUE_UNDO"
-const val EXTRA_QUEUE_UNDO_TOKEN = "stax.queueUndo.token"
-const val EXTRA_QUEUE_BULK_MEDIA_IDS = "stax.queueBulk.mediaIds"
-const val EXTRA_QUEUE_BULK_ENTRY_IDS = "stax.queueBulk.entryIds"
-const val EXTRA_QUEUE_BULK_ENTRY_ID_PRESENT = "stax.queueBulk.entryIdPresent"
-const val EXTRA_QUEUE_BULK_OCCURRENCES = "stax.queueBulk.occurrences"
+const val EXTRA_QUEUE_UNDO_TOKEN = "bitchord.queueUndo.token"
+const val EXTRA_QUEUE_BULK_MEDIA_IDS = "bitchord.queueBulk.mediaIds"
+const val EXTRA_QUEUE_BULK_ENTRY_IDS = "bitchord.queueBulk.entryIds"
+const val EXTRA_QUEUE_BULK_ENTRY_ID_PRESENT = "bitchord.queueBulk.entryIdPresent"
+const val EXTRA_QUEUE_BULK_OCCURRENCES = "bitchord.queueBulk.occurrences"
 
 /** Process-local, latest-only UI feedback; never persisted or sent to a party. */
 data class QueueUndoNotice(val token: String, val message: String)

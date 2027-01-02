@@ -9,7 +9,7 @@ package com.music.stax.data.listentogether
  */
 object JamInvite {
 
-    const val ORIGIN = "https://stax.kushagrasingh.in"
+    const val ORIGIN = "https://bitchord.kushagrasingh.in"
 
     /** How many characters a party code carries. */
     const val CODE_LENGTH = 6

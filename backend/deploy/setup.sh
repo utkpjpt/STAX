@@ -2,7 +2,7 @@
 # One-shot installer for the Listen Together server on an Oracle Cloud
 # (or any Ubuntu 22.04/24.04) VM. Safe to re-run: it rebuilds and restarts.
 #
-#   sudo DOMAIN=jam.stax.kushagrasingh.in bash deploy/setup.sh
+#   sudo DOMAIN=jam.bitchord.kushagrasingh.in bash deploy/setup.sh
 #
 # First run on a fresh VM also takes DEPLOY_PUBKEY (the public half of the
 # GitHub Actions deploy key) to create the restricted `deploy` user.
@@ -12,7 +12,7 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
-DOMAIN="${DOMAIN:?set DOMAIN, e.g. DOMAIN=jam.stax.kushagrasingh.in}"
+DOMAIN="${DOMAIN:?set DOMAIN, e.g. DOMAIN=jam.bitchord.kushagrasingh.in}"
 GO_VERSION="${GO_VERSION:-1.27.0}"
 BACKEND_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -35,20 +35,20 @@ if ! /usr/local/go/bin/go version 2>/dev/null | grep -q "go$GO_VERSION"; then
 fi
 
 echo "== build"
-id stax >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin stax
-install -d -o stax -g stax /opt/stax-jam
-(cd "$BACKEND_DIR" && /usr/local/go/bin/go build -o /opt/stax-jam/server .)
-chown stax:stax /opt/stax-jam/server
+id bitchord >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin bitchord
+install -d -o bitchord -g bitchord /opt/bitchord-jam
+(cd "$BACKEND_DIR" && /usr/local/go/bin/go build -o /opt/bitchord-jam/server .)
+chown bitchord:bitchord /opt/bitchord-jam/server
 
 echo "== service"
-install -m 644 "$BACKEND_DIR/deploy/stax-jam.service" /etc/systemd/system/stax-jam.service
+install -m 644 "$BACKEND_DIR/deploy/bitchord-jam.service" /etc/systemd/system/bitchord-jam.service
 systemctl daemon-reload
-systemctl enable stax-jam
-systemctl restart stax-jam
+systemctl enable bitchord-jam
+systemctl restart bitchord-jam
 # The CPU keepalive burner is retired; clean it off VMs that still have it.
-if [ -f /etc/systemd/system/stax-keepalive.service ]; then
-  systemctl disable --now stax-keepalive || true
-  rm -f /etc/systemd/system/stax-keepalive.service
+if [ -f /etc/systemd/system/bitchord-keepalive.service ]; then
+  systemctl disable --now bitchord-keepalive || true
+  rm -f /etc/systemd/system/bitchord-keepalive.service
   systemctl daemon-reload
 fi
 
@@ -76,25 +76,25 @@ UNIT
 systemctl daemon-reload
 
 echo "== deploy hook"
-echo "$DOMAIN" > /etc/stax-domain
-install -m 755 "$BACKEND_DIR/deploy/stax-deploy.sh" /usr/local/sbin/stax-deploy
+echo "$DOMAIN" > /etc/bitchord-domain
+install -m 755 "$BACKEND_DIR/deploy/bitchord-deploy.sh" /usr/local/sbin/bitchord-deploy
 
 if [ -n "${DEPLOY_PUBKEY:-}" ]; then
   echo "== deploy user"
   # The GitHub Actions key may only run the deploy hook (forced command).
   id deploy >/dev/null 2>&1 || useradd --create-home --shell /bin/bash deploy
   install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
-  printf 'command="sudo /usr/local/sbin/stax-deploy",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty %s\n' "$DEPLOY_PUBKEY" > /home/deploy/.ssh/authorized_keys
+  printf 'command="sudo /usr/local/sbin/bitchord-deploy",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty %s\n' "$DEPLOY_PUBKEY" > /home/deploy/.ssh/authorized_keys
   chown deploy:deploy /home/deploy/.ssh/authorized_keys && chmod 600 /home/deploy/.ssh/authorized_keys
-  echo 'deploy ALL=(root) NOPASSWD: /usr/local/sbin/stax-deploy' > /etc/sudoers.d/stax-deploy
-  chmod 440 /etc/sudoers.d/stax-deploy && visudo -cf /etc/sudoers.d/stax-deploy
+  echo 'deploy ALL=(root) NOPASSWD: /usr/local/sbin/bitchord-deploy' > /etc/sudoers.d/bitchord-deploy
+  chmod 440 /etc/sudoers.d/bitchord-deploy && visudo -cf /etc/sudoers.d/bitchord-deploy
 fi
 
 echo "== kernel network limits"
 # The micro VM's default conntrack table is tiny (7680) and keeps an idle
 # established TCP flow for five days, which is how a crowd of phones that
 # vanish without a FIN would fill it. Give it room and a one-hour memory.
-cat > /etc/sysctl.d/90-stax.conf <<'SYSCTL'
+cat > /etc/sysctl.d/90-bitchord.conf <<'SYSCTL'
 net.netfilter.nf_conntrack_max = 65536
 net.netfilter.nf_conntrack_tcp_timeout_established = 3600
 SYSCTL
@@ -108,43 +108,43 @@ if ! swapon --show --noheadings | grep -q .; then
   fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
   grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
-echo 'vm.swappiness = 1' > /etc/sysctl.d/91-stax-swap.conf
-sysctl -q -p /etc/sysctl.d/91-stax-swap.conf || true
+echo 'vm.swappiness = 1' > /etc/sysctl.d/91-bitchord-swap.conf
+sysctl -q -p /etc/sysctl.d/91-bitchord-swap.conf || true
 
 echo "== tcp buffers + health watchdog"
 # Smaller default TCP buffers so thousands of idle sockets cost less kernel memory.
-cat > /etc/sysctl.d/92-stax-tcp.conf <<'SYSCTL'
+cat > /etc/sysctl.d/92-bitchord-tcp.conf <<'SYSCTL'
 net.ipv4.tcp_rmem = 4096 16384 262144
 net.ipv4.tcp_wmem = 4096 16384 262144
 SYSCTL
-sysctl -q -p /etc/sysctl.d/92-stax-tcp.conf || true
-cat > /usr/local/sbin/stax-watchdog <<'WATCHDOG'
+sysctl -q -p /etc/sysctl.d/92-bitchord-tcp.conf || true
+cat > /usr/local/sbin/bitchord-watchdog <<'WATCHDOG'
 #!/usr/bin/env bash
 # Restarts Caddy when the public health check has failed twice in a row. The 1 GB
 # VM can get wedged under a connection surge; this heals it within ~2 minutes
 # instead of waiting for a human. At most one restart per 5 minutes.
-DOMAIN="$(cat /etc/stax-domain)"
-F=/run/stax-watchdog.fails; L=/run/stax-watchdog.last
+DOMAIN="$(cat /etc/bitchord-domain)"
+F=/run/bitchord-watchdog.fails; L=/run/bitchord-watchdog.last
 if curl -sk -m6 -o /dev/null -f --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/healthz"; then echo 0 > $F; exit 0; fi
 n=$(( $(cat $F 2>/dev/null || echo 0) + 1 )); echo $n > $F
 [ "$n" -lt 2 ] && exit 0
 now=$(date +%s); last=$(cat $L 2>/dev/null || echo 0)
 [ $((now - last)) -lt 300 ] && exit 0
 echo $now > $L; echo 0 > $F
-logger -t stax-watchdog "health check failed twice; restarting caddy"
+logger -t bitchord-watchdog "health check failed twice; restarting caddy"
 systemctl restart caddy
 WATCHDOG
-chmod 755 /usr/local/sbin/stax-watchdog
-cat > /etc/systemd/system/stax-watchdog.service <<'UNIT'
+chmod 755 /usr/local/sbin/bitchord-watchdog
+cat > /etc/systemd/system/bitchord-watchdog.service <<'UNIT'
 [Unit]
 Description=Restart Caddy if the health check keeps failing
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/stax-watchdog
+ExecStart=/usr/local/sbin/bitchord-watchdog
 UNIT
-cat > /etc/systemd/system/stax-watchdog.timer <<'UNIT'
+cat > /etc/systemd/system/bitchord-watchdog.timer <<'UNIT'
 [Unit]
-Description=Run the Stax health watchdog every minute
+Description=Run the BitChord health watchdog every minute
 [Timer]
 OnBootSec=3min
 OnUnitActiveSec=60s
@@ -153,7 +153,7 @@ AccuracySec=5s
 WantedBy=timers.target
 UNIT
 systemctl daemon-reload
-systemctl enable --now stax-watchdog.timer >/dev/null 2>&1 || true
+systemctl enable --now bitchord-watchdog.timer >/dev/null 2>&1 || true
 
 echo "== firewall"
 # Oracle's Ubuntu images ship an iptables REJECT rule that blocks everything

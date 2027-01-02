@@ -1,4 +1,4 @@
-module github.com/KabirSinghBhatia/Stax/backend
+module github.com/KabirSinghBhatia/BitChord/backend
 
 go 1.27.0
 

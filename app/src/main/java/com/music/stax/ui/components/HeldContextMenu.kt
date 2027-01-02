@@ -241,17 +241,13 @@ fun <T : Any> HeldContextMenu(
                 Modifier
                     // Taps between rows land on the menu, not the scrim under it.
                     .pointerInput(Unit) {}
-                    // Liquid Glass blur + refractive specular rim (matching the nav bar)
-                    // with crisp dark-mode contrast instead of an opaque slab.
-                    .iosMenuPanel(
-                        translucent = true,
-                        hazeState = hazeState,
-                        rimOverride = if (dark) Color.White.copy(alpha = 0.22f) else hairline,
-                    )
+                    // The same frosted plate the held item sits on, so the
+                    // item and its menu read as one thing lifted off the page.
+                    .iosMenuPanel(fillOverride = plate, rimOverride = hairline)
                     .padding(vertical = 8.dp),
             ) {
-                // High-contrast crisp text directly on top of the liquid glass blur.
-                Column {
+                // Added onto the plate, on a dark one only: see [IosMenuPopover].
+                Column(Modifier.additiveChrome(dark && !plain)) {
                     actions(menuItem)
                 }
             }

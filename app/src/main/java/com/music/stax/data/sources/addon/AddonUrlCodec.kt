@@ -44,7 +44,7 @@ object AddonUrlCodec {
      * The base URL inside [raw], or null when [raw] is not an encoded share.
      *
      * Accepts base64url and standard base64, with or without padding or
-     * whitespace, with or without the `stax-addon://` prefix, plus plain
+     * whitespace, with or without the `bitchord-addon://` prefix, plus plain
      * `{"url":"..."}` JSON pasted directly. Anything that is already a plain
      * URL returns null — it needs no decoding. Only `http(s)` results are
      * returned; anything else is treated as not-a-share.
@@ -54,7 +54,7 @@ object AddonUrlCodec {
         if (trimmed.isEmpty()) return null
         if (trimmed.startsWith("{")) return urlFromJson(trimmed)
         var working = trimmed
-        if (working.startsWith("stax", ignoreCase = true) && working.contains("://")) {
+        if (working.startsWith("bitchord", ignoreCase = true) && working.contains("://")) {
             // A share link may arrive as scheme#blob or scheme?c=blob.
             working = working.substringAfter("://").substringAfterLast('#')
             if (working.contains('?')) working = working.substringAfter('=')

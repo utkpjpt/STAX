@@ -247,5 +247,5 @@ object LosslessOutput {
         31, // TYPE_DOCK_ANALOG, API 34
     )
 
-    private const val TAG = "Stax"
+    private const val TAG = "BitChord"
 }

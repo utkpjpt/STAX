@@ -24,7 +24,7 @@ import androidx.wear.ambient.AmbientLifecycleObserver
 import com.music.stax.wear.ui.Ambient
 import com.music.stax.wear.ui.LocalAmbient
 import com.music.stax.wear.data.PhoneLink
-import com.music.stax.wear.ui.StaxWearTheme
+import com.music.stax.wear.ui.BitChordWearTheme
 import com.music.stax.wear.ui.WearApp
 
 class WearViewModel(app: Application) : AndroidViewModel(app) {
@@ -95,7 +95,7 @@ class WearActivity : ComponentActivity() {
             }
         }
         setContent {
-            StaxWearTheme {
+            BitChordWearTheme {
                 CompositionLocalProvider(LocalAmbient provides ambient.value) {
                     WearApp(model.link)
                 }

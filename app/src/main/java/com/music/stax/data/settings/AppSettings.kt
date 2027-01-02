@@ -86,7 +86,7 @@ enum class BitPerfectMode {
     OFF,
 
     /**
-     * Stax's own USB Audio Class driver on libusb: any Android version,
+     * BitChord's own USB Audio Class driver on libusb: any Android version,
      * volume set on the DAC itself. Requires USB permission.
      */
     USB_DIRECT,
@@ -139,57 +139,12 @@ enum class ThemeMode(val label: String) {
     SYSTEM("System"), LIGHT("Light"), DARK("Dark")
 }
 
-/** Switch between Classic Stax player styling and Baobei-inspired player layout. */
-enum class PlayerDesignStyle(val label: String) {
-    STAX("Classic Stax"),
-    BAOBEI("Baobei"),
-}
-
-/** Curated light-mode ("white mode") palettes with Ivory as the default. */
-enum class LightShade(
-    val label: String,
-    val bgHex: Long,
-    val surfaceHex: Long,
-    val variantHex: Long,
-    val outlineHex: Long,
-) {
-    IVORY("Ivory", 0xFFFFFFF0, 0xFFF5F5E6, 0xFFEAEAD8, 0xFFD9D9C6),
-    ALICE_BLUE("Alice Blue", 0xFFF0F8FF, 0xFFE5F1FC, 0xFFD8E8F7, 0xFFC5D8EC),
-    GHOST_WHITE("Ghost White", 0xFFF8F8FF, 0xFFEEEEF8, 0xFFE3E3F0, 0xFFD2D2E2),
-    MINT_CREAM("Mint Cream", 0xFFF5FFFA, 0xFFE8F5EE, 0xFFDBECE3, 0xFFC6DDD1),
-    SEASHELL("Seashell", 0xFFFFF5EE, 0xFFF5EAE2, 0xFFEBE0D7, 0xFFDACEC4),
-    PEARL("Pearl", 0xFFF0EAD6, 0xFFE6DFC9, 0xFFDCD4BC, 0xFFCBC3AA),
-    PARCHMENT("Parchment", 0xFFF1E9D2, 0xFFE7DEC5, 0xFFDDD3B8, 0xFFCCC2A6),
-    BONE_WHITE("Bone White", 0xFFF9F6EE, 0xFFEFECE2, 0xFFE5E1D6, 0xFFD5D0C3),
-}
-
-/** Curated dark-mode ("black mode") palettes. */
-enum class DarkShade(
-    val label: String,
-    val bgHex: Long,
-    val surfaceHex: Long,
-    val variantHex: Long,
-    val outlineHex: Long,
-) {
-    PANTHER("Panther", 0xFF121212, 0xFF1A1A1A, 0xFF242424, 0xFF333333),
-    SMOKEY("Smokey", 0xFF1C1C1E, 0xFF252528, 0xFF2F2F33, 0xFF404045),
-    GRAPHITE("Graphite", 0xFF22252A, 0xFF2B2F36, 0xFF353A42, 0xFF474E58),
-    MIDNIGHT("Midnight", 0xFF0B1021, 0xFF12182E, 0xFF1B233D, 0xFF2B3554),
-    CHARCOAL("Charcoal Black", 0xFF161618, 0xFF1F1F22, 0xFF29292E, 0xFF3A3A40),
-    SLATE_GREY("Slate Grey", 0xFF1F242B, 0xFF282E36, 0xFF323942, 0xFF444D59),
-    RAVEN("Raven Black", 0xFF0A0A0D, 0xFF131317, 0xFF1C1C22, 0xFF2D2D36),
-    GUNMETAL("Gunmetal", 0xFF20282E, 0xFF29333B, 0xFF333F49, 0xFF455461),
-    ONYX("Onyx", 0xFF0F0F12, 0xFF17171B, 0xFF212127, 0xFF32323A),
-}
-
 /**
  * How the app's SF Pro Display is set. [DEFAULT] draws each weight one cut
  * lighter and spaces it to Apple Music's own screens; [LEGACY] is the cut the
  * app shipped with before that, every weight its own and spaced tight.
  */
 enum class AppFont { DEFAULT, LEGACY }
-
-enum class DynamicThemeMode { OFF, STANDARD, EXPRESSIVE }
 
 /**
  * Which of the equaliser's two tabs is driving the sound.
@@ -325,7 +280,7 @@ object AppSettings {
     val wifiOnlyDownloads = MutableStateFlow(true)
 
     /**
-     * Keep ordinary downloads in Music/Stax where other music apps can see
+     * Keep ordinary downloads in Music/BitChord where other music apps can see
      * them. Off (the default) keeps downloads in this app's private storage.
      * HLS downloads always stay private because they are a playlist package,
      * not one portable audio file.
@@ -345,7 +300,7 @@ object AppSettings {
      * reason as [syncDownloadedPlaylists], which does the work for it — see
      * [com.music.stax.download.PlaylistSync].
      */
-    val downloadLikedSongs = MutableStateFlow(true)
+    val downloadLikedSongs = MutableStateFlow(false)
 
     /** Whether the active network charges for data. `null` while offline. */
     val meteredConnection = MutableStateFlow<Boolean?>(null)
@@ -367,12 +322,12 @@ object AppSettings {
      * still being analysed. Off by default: analysis costs a background
      * decode per track.
      *
-     * See [com.music.stax.playback.smart.TransitionPlanner].
+     * See [com.music.stax.playback.smart.MixPlanner].
      */
-    val smartFadeEnabled = MutableStateFlow(true)
+    val smartFadeEnabled = MutableStateFlow(false)
 
     /**
-     * Stax's own haptic switch. On by default, like the controls that were
+     * BitChord's own haptic switch. On by default, like the controls that were
      * already buzzing; the system touch-feedback switch still has to be on too.
      */
     val hapticFeedbackEnabled = MutableStateFlow(true)
@@ -383,7 +338,22 @@ object AppSettings {
 
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
+
+    /**
+     * Automix blends two songs in a row from the same album too. Off by
+     * default: an album runs gapless, the way it was mastered.
+     */
+    val automixSameAlbum = MutableStateFlow(false)
     val skipSilence = MutableStateFlow(false)
+
+    /**
+     * Copies the playing track into temporary storage while it streams, then
+     * plays the rest of it from there.
+     *
+     * Off by default: it spends storage and bandwidth beyond what streaming
+     * needs, so it is a choice rather than a change of behaviour.
+     */
+    val smartTrackBuffering = MutableStateFlow(SmartBufferingPreference.DEFAULT)
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
     val outputPcmMode = MutableStateFlow(OutputPcmMode.PCM_16)
@@ -395,7 +365,7 @@ object AppSettings {
     val bitPerfectMode = MutableStateFlow(BitPerfectMode.OFF)
 
     /**
-     * Lets direct USB play to a DAC with no volume control Stax can set:
+     * Lets direct USB play to a DAC with no volume control BitChord can set:
      * full scale, with the DAC's own knob (if any) the only volume. Off unless
      * the listener accepts a second warning.
      */
@@ -422,13 +392,13 @@ object AppSettings {
      * normalizes by default for the same reason.
      *
      * The case against it is that a constant gain is still a multiplication,
-     * so this is the first thing in Stax that is *on* out of the box and
+     * so this is the first thing in BitChord that is *on* out of the box and
      * alters samples. Rather than hide that, the Audio Pipeline readout names
      * it: its Bit-exact row reports the first stage in the chain that is
      * altering samples, and switching this off is the first thing a listener
      * chasing an untouched signal would do.
      */
-    val loudnessNormalization = MutableStateFlow(false)
+    val loudnessNormalization = MutableStateFlow(true)
 
     /** Skip loudness normalization while the active output is the phone's own speaker. */
     val loudnessOffOnSpeaker = MutableStateFlow(true)
@@ -466,7 +436,7 @@ object AppSettings {
      * of its transition — see [DirectSourceGate][com.music.stax.playback.DirectSourceGate].
      * Automix analysis is untouched: it keeps reading its own YouTube Opus copy.
      */
-    val directSourceStream = MutableStateFlow(true)
+    val directSourceStream = MutableStateFlow(false)
 
     /**
      * The listener's word that their YouTube account has Premium, and that
@@ -479,7 +449,7 @@ object AppSettings {
      * exposes confirms the entitlement, and claiming it for an account
      * without Premium only costs that account the faster anonymous route.
      */
-    val youtubePremiumAudio = MutableStateFlow(true)
+    val youtubePremiumAudio = MutableStateFlow(false)
 
     /**
      * Widens stereo output via [com.music.stax.playback.SpatialAudioProcessor],
@@ -540,17 +510,8 @@ object AppSettings {
 
     /** What Karaoke is doing, for the button; written by the playback service. */
     val karaokeStatus = MutableStateFlow(com.music.stax.ui.player.KaraokeStatus.Off)
-    val themeMode = MutableStateFlow(ThemeMode.LIGHT)
-    val lightShade = MutableStateFlow(LightShade.ALICE_BLUE)
-    val darkShade = MutableStateFlow(DarkShade.PANTHER)
-    val playerDesignStyle = MutableStateFlow(PlayerDesignStyle.STAX)
-    val focusQuality = MutableStateFlow(com.music.stax.data.sources.monochrome.MonochromeFocusQuality.HI_RES_LOSSLESS)
-    val monochromeSession = MutableStateFlow("")
-    val monochromeSessionExpires = MutableStateFlow(0L)
-    val dynamicThemeMode = MutableStateFlow(DynamicThemeMode.OFF)
+    val themeMode = MutableStateFlow(ThemeMode.DARK)
     val appFont = MutableStateFlow(AppFont.DEFAULT)
-    val force90HzFixed = MutableStateFlow(true)
-    val disable120Hz = MutableStateFlow(false)
 
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
@@ -575,10 +536,34 @@ object AppSettings {
 
     /** Show the output / Listen Together pill under the player's transport. */
     val showListenTogetherButton = MutableStateFlow(false)
-    val collabPlaylistEnabled = MutableStateFlow(true)
 
     /** Keep the screen awake while the Now Playing sheet is open. */
     val keepScreenOn = MutableStateFlow(false)
+
+    /**
+     * Stand the full-screen lock screen player over the keyguard when the
+     * screen goes off while music plays. Off until asked for: it needs the
+     * "display over other apps" access to start from the background.
+     */
+    val lockScreenPlayer = MutableStateFlow(false)
+
+    /** Bring the lock screen player up for a paused track too, not only one that is playing. */
+    val lockScreenWhenPaused = MutableStateFlow(false)
+
+    /** The lock screen player's clock: one compact line, or the large stacked clock. */
+    val lockScreenLargeClock = MutableStateFlow(true)
+
+    /** Play a track's Canvas or motion cover on the lock screen when it has one. */
+    val lockScreenAnimatedArtwork = MutableStateFlow(true)
+
+    /** Crop a still cover to a tall 3:4 on the lock screen rather than showing it square. */
+    val lockScreenTallArtwork = MutableStateFlow(true)
+
+    /** The flashlight and camera buttons under the lock screen player's card. */
+    val lockScreenQuickActions = MutableStateFlow(true)
+
+    /** Keep the screen on for as long as the lock screen player shows. */
+    val lockScreenKeepAwake = MutableStateFlow(false)
 
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
@@ -600,13 +585,13 @@ object AppSettings {
     val stopOnTaskRemoved = MutableStateFlow(true)
 
     /** Hides the volume slider on the main player, leaving the rest of the layout to reflow. */
-    val hideVolumeBar = MutableStateFlow(true)
+    val hideVolumeBar = MutableStateFlow(false)
 
     /** Hides the drag handle at the top of the main player; dragging down still closes it. */
-    val hidePlayerHandle = MutableStateFlow(true)
+    val hidePlayerHandle = MutableStateFlow(false)
 
     /** Hides the device status bar (clock, battery, notifications) while the main player is open. */
-    val hideStatusBarInPlayer = MutableStateFlow(true)
+    val hideStatusBarInPlayer = MutableStateFlow(false)
 
     /** Hides the "Playing from" / "Played by" caption at the top of the main player. */
     val hideSongStatus = MutableStateFlow(false)
@@ -614,7 +599,7 @@ object AppSettings {
     /** Hides the lyrics preview strip on the main and mini player screens. */
     val hideLyricsPreview = MutableStateFlow(false)
 
-    /** Draws the Stax mark at the top of a shared lyrics card. */
+    /** Draws the BitChord mark at the top of a shared lyrics card. */
     val lyricsCardLogo = MutableStateFlow(true)
 
     val showQueueHistory = MutableStateFlow(false)
@@ -623,7 +608,7 @@ object AppSettings {
     val swipeToPlayNext = MutableStateFlow(false)
 
     /** Once a song has been suggested or played this session, AutoPlay won't offer it again. */
-    val dontRepeatSuggestions = MutableStateFlow(true)
+    val dontRepeatSuggestions = MutableStateFlow(false)
 
     /**
      * Music videos are replaced by their audio track, from an installed addon
@@ -677,14 +662,14 @@ object AppSettings {
     val disableBlendEffects = MutableStateFlow(false)
 
     /** Real backdrop-sampled glass (blur, lens refraction) on the floating nav bar, Android 12+ only. */
-    val liquidGlass = MutableStateFlow(true)
+    val liquidGlass = MutableStateFlow(false)
 
     /**
      * Frosts the glass instead of refracting it, for phones the lens shader is too
      * much for: the bar's rim, shadow, tint and motion all stay. A Liquid Glass
      * option, honoured only while [liquidGlass] is on.
      */
-    val glassPerformance = MutableStateFlow(true)
+    val glassPerformance = MutableStateFlow(false)
 
     /**
      * Blurs what scrolls under the status bar and the top controls, easing out
@@ -781,10 +766,18 @@ object AppSettings {
      * the page colour, title, credit and buttons — stays as it is. Off by
      * default, the framed sleeve being the page's own look.
      */
-    val fullBleedDetailArtwork = MutableStateFlow(true)
+    val fullBleedDetailArtwork = MutableStateFlow(false)
+
+    /**
+     * Gives the still cover in the full-bleed player the 3:4 shape a portrait
+     * animated cover has: the player's full width, a third again as tall,
+     * cropped from the square. Only means anything under [fullBleedArtwork].
+     * Off by default.
+     */
+    val portraitCoverArt = MutableStateFlow(false)
 
     /** Shows the track's total duration at the end of the player scrubber. */
-    val showTotalDuration = MutableStateFlow(true)
+    val showTotalDuration = MutableStateFlow(false)
 
     /**
      * What the main player stands on below the artwork.
@@ -847,7 +840,7 @@ object AppSettings {
      * default: the cache is an implementation detail most people never need
      * to look inside.
      */
-    val showCacheFolder = MutableStateFlow(true)
+    val showCacheFolder = MutableStateFlow(false)
 
     // ── Replay ──────────────────────────────────────────────────────────────
 
@@ -1080,8 +1073,8 @@ object AppSettings {
 
     /**
      * Automix's detailed line for stats for nerds: each song's analysis while
-     * it waits, then the planned mix (a loop mix's loops and tempo ramp, a
-     * blend's length and stretch, or why the pair isn't beatmatched). Published
+     * it waits, then the planned mix (its style, its length and stretch, and
+     * why the planner chose it). Published
      * by the crossfade controller; null while Automix is off.
      */
     val automixDetail = MutableStateFlow<String?>(null)
@@ -1101,7 +1094,7 @@ object AppSettings {
 
     /**
      * A temporary cap on [effectiveAudioQuality], for as long as something other
-     * than this phone's own speaker is playing — the Stax watch app, whose
+     * than this phone's own speaker is playing — the BitChord watch app, whose
      * audio goes over a Bluetooth link that cannot keep up with lossless. Never
      * persisted, never shown: the listener's own settings are untouched, and
      * apply again the moment the phone takes the music back.
@@ -1149,7 +1142,7 @@ object AppSettings {
      * one here was a measurable slice of cold start.
      */
     fun init(context: Context, authStore: AuthStore) {
-        prefs = context.getSharedPreferences("stax_settings", Context.MODE_PRIVATE)
+        prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
         moveSecretsOutOfSettings()
         com.music.stax.data.spotify.LocalPlaylistStore.init(context)
@@ -1259,22 +1252,24 @@ object AppSettings {
         wifiOnlyDownloads.value = prefs.getBoolean(KEY_WIFI_ONLY_DOWNLOADS, true)
         exportDownloads.value = prefs.getBoolean(KEY_EXPORT_DOWNLOADS, false)
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, false)
-        downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, true)
+        downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
-        smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, true)
+        smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
         hapticFeedbackEnabled.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
         HapticsSettings.enabled = hapticFeedbackEnabled.value
         _autoMixArtwork.value = AutoMixArtworkPreferences(
-            artTransition = prefs.getBoolean(KEY_AUTOMIX_ART_TRANSITION, true),
-            miniPlayerTransition = prefs.getBoolean(KEY_AUTOMIX_MINI_ART_TRANSITION, true),
+            artTransition = prefs.getBoolean(KEY_AUTOMIX_ART_TRANSITION, false),
+            miniPlayerTransition = prefs.getBoolean(KEY_AUTOMIX_MINI_ART_TRANSITION, false),
         )
         sleepTimerFadeOut.value = prefs.getBoolean(KEY_SLEEP_TIMER_FADE_OUT, true)
+        automixSameAlbum.value = prefs.getBoolean(KEY_AUTOMIX_SAME_ALBUM, false)
         automixPerformanceMode.value = runCatching {
             AutomixPerformanceMode.valueOf(
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
             )
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
+        smartTrackBuffering.value = SmartBufferingPreference.read(prefs)
         outputPcmMode.value = runCatching {
             OutputPcmMode.valueOf(
                 prefs.getString(KEY_OUTPUT_PCM_MODE, OutputPcmMode.PCM_16.name)
@@ -1287,11 +1282,11 @@ object AppSettings {
         }.getOrDefault(BitPerfectMode.OFF)
         usbAllowFixedVolume.value = prefs.getBoolean(KEY_USB_ALLOW_FIXED_VOLUME, false)
         convertForLimitedDac.value = prefs.getBoolean(KEY_CONVERT_FOR_LIMITED_DAC, false)
-        loudnessNormalization.value = prefs.getBoolean(KEY_LOUDNESS_NORMALIZATION, false)
+        loudnessNormalization.value = prefs.getBoolean(KEY_LOUDNESS_NORMALIZATION, true)
         loudnessOffOnSpeaker.value = prefs.getBoolean(KEY_LOUDNESS_OFF_ON_SPEAKER, true)
         dolbyAtmos.value = prefs.getBoolean(KEY_DOLBY_ATMOS, true)
-        directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, true)
-        youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, true)
+        directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
+        youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
         spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, false)
         equalizerEnabled.value = prefs.getBoolean(KEY_EQ_ENABLED, false)
         equalizerMode.value = runCatching {
@@ -1311,28 +1306,8 @@ object AppSettings {
             other = prefs.getFloat(KEY_KARAOKE_OTHER, 1f).coerceIn(0f, 1f),
         )
         themeMode.value = runCatching {
-            ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "LIGHT")
-        }.getOrDefault(ThemeMode.LIGHT)
-        lightShade.value = runCatching {
-            LightShade.valueOf(prefs.getString(KEY_LIGHT_SHADE, null) ?: LightShade.ALICE_BLUE.name)
-        }.getOrDefault(LightShade.ALICE_BLUE)
-        darkShade.value = runCatching {
-            DarkShade.valueOf(prefs.getString(KEY_DARK_SHADE, null) ?: DarkShade.PANTHER.name)
-        }.getOrDefault(DarkShade.PANTHER)
-        playerDesignStyle.value = runCatching {
-            PlayerDesignStyle.valueOf(prefs.getString(KEY_PLAYER_DESIGN, null) ?: PlayerDesignStyle.STAX.name)
-        }.getOrDefault(PlayerDesignStyle.STAX)
-        focusQuality.value = runCatching {
-            com.music.stax.data.sources.monochrome.MonochromeFocusQuality.valueOf(
-                prefs.getString(KEY_FOCUS_QUALITY, null)
-                    ?: com.music.stax.data.sources.monochrome.MonochromeFocusQuality.HI_RES_LOSSLESS.name,
-            )
-        }.getOrDefault(com.music.stax.data.sources.monochrome.MonochromeFocusQuality.HI_RES_LOSSLESS)
-        monochromeSession.value = prefs.getString(KEY_MONO_SESSION, "").orEmpty()
-        monochromeSessionExpires.value = prefs.getLong(KEY_MONO_SESSION_EXP, 0L)
-        dynamicThemeMode.value = runCatching {
-            DynamicThemeMode.valueOf(prefs.getString(KEY_DYNAMIC_THEME, null) ?: DynamicThemeMode.OFF.name)
-        }.getOrDefault(DynamicThemeMode.OFF)
+            ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "DARK")
+        }.getOrDefault(ThemeMode.DARK)
         appFont.value = runCatching {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
         }.getOrDefault(AppFont.DEFAULT)
@@ -1343,26 +1318,30 @@ object AppSettings {
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
         showBestPart.value = prefs.getBoolean(KEY_BEST_PART, true)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
-        collabPlaylistEnabled.value = prefs.getBoolean(KEY_COLLAB_PLAYLIST, true)
         keepScreenOn.value = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
+        lockScreenPlayer.value = prefs.getBoolean(KEY_LOCK_SCREEN_PLAYER, false)
+        lockScreenWhenPaused.value = prefs.getBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, false)
+        lockScreenLargeClock.value = prefs.getBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, true)
+        lockScreenAnimatedArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, true)
+        lockScreenTallArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, true)
+        lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
+        lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
-        force90HzFixed.value = prefs.getBoolean(KEY_FORCE_90HZ_FIXED, true)
-        disable120Hz.value = prefs.getBoolean(KEY_DISABLE_120HZ, false)
         performanceRefreshRate.value = normalizePerformanceRefreshRate(
             prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
         )
         stopOnTaskRemoved.value = prefs.getBoolean(KEY_STOP_ON_TASK_REMOVED, true)
-        hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, true)
-        hidePlayerHandle.value = prefs.getBoolean(KEY_HIDE_PLAYER_HANDLE, true)
-        hideStatusBarInPlayer.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, true)
+        hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, false)
+        hidePlayerHandle.value = prefs.getBoolean(KEY_HIDE_PLAYER_HANDLE, false)
+        hideStatusBarInPlayer.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, false)
         hideSongStatus.value = prefs.getBoolean(KEY_HIDE_SONG_STATUS, false)
         hideLyricsPreview.value = prefs.getBoolean(KEY_HIDE_LYRICS_PREVIEW, false)
         lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
         showQueueHistory.value = prefs.getBoolean(KEY_SHOW_QUEUE_HISTORY, false)
         swipeToPlayNext.value = prefs.getBoolean(KEY_SWIPE_TO_PLAY_NEXT, false)
-        dontRepeatSuggestions.value = prefs.getBoolean(KEY_DONT_REPEAT_SUGGESTIONS, true)
+        dontRepeatSuggestions.value = prefs.getBoolean(KEY_DONT_REPEAT_SUGGESTIONS, false)
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
         hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
@@ -1381,8 +1360,8 @@ object AppSettings {
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
-        liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
-        glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, true)
+        liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false)
+        glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
@@ -1402,8 +1381,9 @@ object AppSettings {
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, false)
         signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "").orEmpty())
         fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true)
-        fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, true)
-        showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, true)
+        portraitCoverArt.value = prefs.getBoolean(KEY_PORTRAIT_COVER_ART, false)
+        fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, false)
+        showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, false)
         // The old legacy mesh switch answers until a theme has been picked.
         playerTheme.value = runCatching {
             PlayerTheme.valueOf(prefs.getString(KEY_PLAYER_THEME, null).orEmpty())
@@ -1419,8 +1399,8 @@ object AppSettings {
         lyricsSources.value = readLyricsSources()
         lyricsSourceOrder.value = readLyricsSourceOrder()
         prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, false)
-        audioCacheLimitBytes.value = clampCacheLimit(prefs.getLong(KEY_CACHE_LIMIT, 1024L * 1024 * 1024))
-        showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, true)
+        audioCacheLimitBytes.value = clampCacheLimit(prefs.getLong(KEY_CACHE_LIMIT, DEFAULT_CACHE_LIMIT_BYTES))
+        showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, false)
         lastfmEnabled.value = prefs.getBoolean(KEY_LASTFM_ENABLED, false)
         lastfmUsername.value = prefs.getString(KEY_LASTFM_USERNAME, "").orEmpty()
         lastfmSessionKey.value = secret(KEY_LASTFM_SESSION_KEY)
@@ -1477,6 +1457,7 @@ object AppSettings {
             webdavPassword.value,
         )
         pinnedPlaylists.value = readPinnedPlaylists()
+        dropDiscordLoginFromAndroidIdentity()
         discordToken.value = authStore.discordToken.orEmpty()
         discordUsername.value = prefs.getString(KEY_DISCORD_USERNAME, "").orEmpty()
         discordName.value = prefs.getString(KEY_DISCORD_NAME, "").orEmpty()
@@ -1502,7 +1483,7 @@ object AppSettings {
      * the very first call seeds the stored value from [currentVersionCode]
      * rather than reporting an update.
      *
-     * Stax ships sideloaded (see [com.music.stax.data.AppUpdateChecker]),
+     * BitChord ships sideloaded (see [com.music.stax.data.AppUpdateChecker]),
      * so installing a new APK over the old one is the only "update" there is —
      * app data, this pref included, survives it exactly like a Play Store
      * update. Call once per process start, before anything reads a cache that
@@ -1693,6 +1674,11 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_SLEEP_TIMER_FADE_OUT, value).apply()
     }
 
+    fun setAutomixSameAlbum(value: Boolean) {
+        automixSameAlbum.value = value
+        prefs.edit().putBoolean(KEY_AUTOMIX_SAME_ALBUM, value).apply()
+    }
+
     fun setAutomixPerformanceMode(value: AutomixPerformanceMode) {
         automixPerformanceMode.value = value
         prefs.edit().putString(KEY_AUTOMIX_PERFORMANCE_MODE, value.name).apply()
@@ -1701,6 +1687,17 @@ object AppSettings {
     fun setSkipSilence(value: Boolean) {
         skipSilence.value = value
         prefs.edit().putBoolean(KEY_SKIP_SILENCE, value).apply()
+    }
+
+    /**
+     * The change applies to the next track, not to the one playing: a buffer
+     * already being filled is cancelled in place, and a completed copy the
+     * player has moved onto is left alone until the queue advances. Neither is
+     * a reason to interrupt a track someone is listening to.
+     */
+    fun setSmartTrackBuffering(value: Boolean) {
+        smartTrackBuffering.value = value
+        SmartBufferingPreference.write(prefs, value)
     }
 
     fun setDolbyAtmos(value: Boolean) {
@@ -1821,14 +1818,44 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LISTEN_TOGETHER_BUTTON, value).apply()
     }
 
-    fun setCollabPlaylistEnabled(value: Boolean) {
-        collabPlaylistEnabled.value = value
-        prefs.edit().putBoolean(KEY_COLLAB_PLAYLIST, value).apply()
-    }
-
     fun setKeepScreenOn(value: Boolean) {
         keepScreenOn.value = value
         prefs.edit().putBoolean(KEY_KEEP_SCREEN_ON, value).apply()
+    }
+
+    fun setLockScreenPlayer(value: Boolean) {
+        lockScreenPlayer.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_PLAYER, value).apply()
+    }
+
+    fun setLockScreenWhenPaused(value: Boolean) {
+        lockScreenWhenPaused.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, value).apply()
+    }
+
+    fun setLockScreenLargeClock(value: Boolean) {
+        lockScreenLargeClock.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, value).apply()
+    }
+
+    fun setLockScreenAnimatedArtwork(value: Boolean) {
+        lockScreenAnimatedArtwork.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, value).apply()
+    }
+
+    fun setLockScreenTallArtwork(value: Boolean) {
+        lockScreenTallArtwork.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, value).apply()
+    }
+
+    fun setLockScreenQuickActions(value: Boolean) {
+        lockScreenQuickActions.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, value).apply()
+    }
+
+    fun setLockScreenKeepAwake(value: Boolean) {
+        lockScreenKeepAwake.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, value).apply()
     }
 
     fun setThemeMode(value: ThemeMode) {
@@ -1836,63 +1863,9 @@ object AppSettings {
         prefs.edit().putString(KEY_THEME, value.name).apply()
     }
 
-    fun setLightShade(value: LightShade) {
-        lightShade.value = value
-        prefs.edit().putString(KEY_LIGHT_SHADE, value.name).apply()
-    }
-
-    fun setDarkShade(value: DarkShade) {
-        darkShade.value = value
-        prefs.edit().putString(KEY_DARK_SHADE, value.name).apply()
-    }
-
-    fun setPlayerDesignStyle(value: PlayerDesignStyle) {
-        playerDesignStyle.value = value
-        prefs.edit().putString(KEY_PLAYER_DESIGN, value.name).apply()
-    }
-
-    fun setFocusQuality(value: com.music.stax.data.sources.monochrome.MonochromeFocusQuality) {
-        focusQuality.value = value
-        prefs.edit().putString(KEY_FOCUS_QUALITY, value.name).apply()
-    }
-
-    fun setMonochromeSession(session: String, expiresEpochSec: Long) {
-        monochromeSession.value = session
-        monochromeSessionExpires.value = expiresEpochSec
-        prefs.edit()
-            .putString(KEY_MONO_SESSION, session)
-            .putLong(KEY_MONO_SESSION_EXP, expiresEpochSec)
-            .apply()
-    }
-
-    fun clearMonochromeSession() {
-        setMonochromeSession("", 0L)
-    }
-
-    fun setDynamicThemeMode(value: DynamicThemeMode) {
-        dynamicThemeMode.value = value
-        prefs.edit().putString(KEY_DYNAMIC_THEME, value.name).apply()
-    }
-
     fun setAppFont(value: AppFont) {
         appFont.value = value
         prefs.edit().putString(KEY_APP_FONT, value.name).apply()
-    }
-
-    fun setForce90HzFixed(value: Boolean) {
-        force90HzFixed.value = value
-        if (value) disable120Hz.value = false
-        val editor = prefs.edit().putBoolean(KEY_FORCE_90HZ_FIXED, value)
-        if (value) editor.putBoolean(KEY_DISABLE_120HZ, false)
-        editor.apply()
-    }
-
-    fun setDisable120Hz(value: Boolean) {
-        disable120Hz.value = value
-        if (value) force90HzFixed.value = false
-        val editor = prefs.edit().putBoolean(KEY_DISABLE_120HZ, value)
-        if (value) editor.putBoolean(KEY_FORCE_90HZ_FIXED, false)
-        editor.apply()
     }
 
     fun setReduceAnimation(value: Boolean) {
@@ -2228,6 +2201,11 @@ object AppSettings {
     fun setFullBleedArtwork(value: Boolean) {
         fullBleedArtwork.value = value
         prefs.edit().putBoolean(KEY_FULL_BLEED_ARTWORK, value).apply()
+    }
+
+    fun setPortraitCoverArt(value: Boolean) {
+        portraitCoverArt.value = value
+        prefs.edit().putBoolean(KEY_PORTRAIT_COVER_ART, value).apply()
     }
 
     fun setFullBleedDetailArtwork(value: Boolean) {
@@ -2714,6 +2692,32 @@ object AppSettings {
         return stored.split(",").filter { it.isNotBlank() }
     }
 
+    /**
+     * Signs out, once, a Discord login saved before the app identified as
+     * Discord's web client.
+     *
+     * Those builds presented the web login's token as Discord's Android app,
+     * and Discord revoked it at the first gateway connection. The saved token
+     * is therefore dead, but the screens still showed the account as
+     * connected, with no presence and nothing to say why. Dropping it shows
+     * the sign-in instead. The WebView's Discord login goes too, so signing in
+     * again starts clean rather than reading the revoked token back out of it.
+     */
+    private fun dropDiscordLoginFromAndroidIdentity() {
+        if (authStore.discordToken.isNullOrEmpty() || authStore.discordTokenHasWebIdentity) return
+        authStore.discordToken = null
+        prefs.edit()
+            .remove(KEY_DISCORD_USERNAME)
+            .remove(KEY_DISCORD_NAME)
+            .remove(KEY_DISCORD_AVATAR)
+            .apply()
+        // Posted: CookieManager loads the WebView provider, which is not
+        // worth holding up launch for.
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            runCatching { com.music.stax.auth.clearDiscordWebSession() }
+        }
+    }
+
     /** Forgets the account: token and cached profile. */
     fun clearDiscordAccount() {
         setDiscordToken("")
@@ -2848,6 +2852,7 @@ object AppSettings {
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
+    private const val KEY_AUTOMIX_SAME_ALBUM = "automix_same_album"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
@@ -2874,16 +2879,7 @@ object AppSettings {
     private const val KEY_KARAOKE_BASS = "karaoke_bass_level"
     private const val KEY_KARAOKE_OTHER = "karaoke_other_level"
     private const val KEY_THEME = "theme_mode"
-    private const val KEY_LIGHT_SHADE = "light_shade"
-    private const val KEY_DARK_SHADE = "dark_shade"
-    private const val KEY_PLAYER_DESIGN = "player_design_style"
-    private const val KEY_FOCUS_QUALITY = "monochrome_focus_quality"
-    private const val KEY_MONO_SESSION = "monochrome_session_token"
-    private const val KEY_MONO_SESSION_EXP = "monochrome_session_expires"
-    private const val KEY_DYNAMIC_THEME = "dynamic_theme_mode"
     private const val KEY_APP_FONT = "app_font"
-    private const val KEY_FORCE_90HZ_FIXED = "force_90hz_fixed"
-    private const val KEY_DISABLE_120HZ = "disable_120hz"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION = "auto_play_on_bluetooth_connection"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
@@ -2891,8 +2887,14 @@ object AppSettings {
     private const val KEY_NERD_STATS = "show_nerd_stats"
     private const val KEY_BEST_PART = "show_best_part"
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
-    private const val KEY_COLLAB_PLAYLIST = "collab_playlist_enabled"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+    private const val KEY_LOCK_SCREEN_PLAYER = "lock_screen_player"
+    private const val KEY_LOCK_SCREEN_WHEN_PAUSED = "lock_screen_when_paused"
+    private const val KEY_LOCK_SCREEN_LARGE_CLOCK = "lock_screen_large_clock"
+    private const val KEY_LOCK_SCREEN_ANIMATED_ARTWORK = "lock_screen_animated_artwork"
+    private const val KEY_LOCK_SCREEN_TALL_ARTWORK = "lock_screen_tall_artwork"
+    private const val KEY_LOCK_SCREEN_QUICK_ACTIONS = "lock_screen_quick_actions"
+    private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
     private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
@@ -2936,6 +2938,7 @@ object AppSettings {
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"
     private const val KEY_SIGNATURE_API_URL = "signature_api_url"
     private const val KEY_FULL_BLEED_ARTWORK = "full_bleed_artwork"
+    private const val KEY_PORTRAIT_COVER_ART = "portrait_cover_art"
     private const val KEY_FULL_BLEED_DETAIL_ARTWORK = "full_bleed_detail_artwork"
     private const val KEY_SHOW_TOTAL_DURATION = "show_total_duration"
     private const val KEY_PLAYER_THEME = "player_theme"

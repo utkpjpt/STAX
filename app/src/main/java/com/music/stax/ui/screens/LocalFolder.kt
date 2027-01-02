@@ -90,7 +90,7 @@ import com.music.stax.ui.components.SongRow
 import com.music.stax.ui.components.longPressMenuClickable
 import com.music.stax.ui.components.rememberRemoteArtworkUrl
 import com.music.stax.ui.components.thumbnailBorder
-import com.music.stax.ui.icons.StaxIcons
+import com.music.stax.ui.icons.BitChordIcons
 import com.music.stax.ui.theme.ArtworkPalette
 
 /**
@@ -432,7 +432,7 @@ private fun NewPlaylistRow(palette: ArtworkPalette, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                StaxIcons.Plus,
+                BitChordIcons.Plus,
                 contentDescription = null,
                 tint = palette.accent,
                 modifier = Modifier.size(22.dp),
@@ -794,7 +794,7 @@ private fun GroupLabels(title: String, subtitle: String, palette: ArtworkPalette
 @Composable
 private fun TrailingGlyph(selected: Boolean, palette: ArtworkPalette) {
     Icon(
-        imageVector = if (selected) Icons.Rounded.CheckCircle else StaxIcons.ChevronRight,
+        imageVector = if (selected) Icons.Rounded.CheckCircle else BitChordIcons.ChevronRight,
         contentDescription = if (selected) stringResource(R.string.selected) else null,
         tint = if (selected) MaterialTheme.colorScheme.primary else palette.onBackgroundVariant,
         modifier = Modifier.size(if (selected) 22.dp else 16.dp),

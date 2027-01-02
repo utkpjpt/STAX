@@ -48,8 +48,8 @@ internal val SPOTIFY_SIGN_IN_ORIGINS = setOf(
  */
 internal const val PLAIN_REQUESTED_WITH_SCRIPT = """
 (function () {
-  if (window.__staxXrw) return;
-  window.__staxXrw = true;
+  if (window.__bitchordXrw) return;
+  window.__bitchordXrw = true;
   var H = 'X-Requested-With', V = 'XMLHttpRequest';
   function sameOrigin(u) {
     try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; }
